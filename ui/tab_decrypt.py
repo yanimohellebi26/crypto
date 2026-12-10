@@ -89,7 +89,6 @@ def _process_decryption(cipher_input: str, config: AppConfig) -> None:
         else:
             if config.initial_deck is not None:
                 # Deck aléatoire : on chiffre en inverse directement
-                from core.encryption import numbers_to_text
                 normalized_c = normalize_text(cipher_input)
                 _, ks = generate_keystream(initial_deck, len(normalized_c))
                 cipher_nums = text_to_numbers(normalized_c)
