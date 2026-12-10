@@ -1,6 +1,13 @@
-"""Onglet Assistant IA : chat RAG (ChromaDB + Gemini) sur le Solitaire."""
+"""Onglet Assistant IA : chat RAG (ChromaDB + Gemini) sur le Solitaire.
+
+Sans clé GEMINI_API_KEY (ou si Gemini est injoignable), l'onglet bascule en
+mode hors ligne : recherche lexicale dans la même base de connaissances.
+"""
 
 from __future__ import annotations
+
+import html
+from typing import Iterator
 
 import streamlit as st
 
@@ -8,20 +15,23 @@ import streamlit as st
 def render() -> None:
     """Point d'entrée du tab Assistant IA."""
     st.subheader("Assistant IA")
-    _render_intro()
     _init_assistant()
+    _render_intro()
 
-    if st.session_state.get("ai_error"):
-        _render_error()
-    else:
-        _render_chat_interface()
-
+    if st.session_state.ai_assistant.mode == "offline":
+        _render_offline_notice()
+    _render_chat_interface()
 
 
 def _render_intro() -> None:
-    kb_info = ""
-    if st.session_state.get("ai_assistant"):
-        kc = st.session_state.ai_assistant.knowledge_count
+    assistant = st.session_state.ai_assistant
+    kc = assistant.knowledge_count
+    if assistant.mode == "offline":
+        kb_info = (
+            f' Base de connaissances : <b style="color:#e0a840">{kc} passages</b> '
+            f"(recherche lexicale hors ligne)."
+        )
+    else:
         kb_info = (
             f' Base vectorielle : <b style="color:#22c55e">{kc} passages</b> '
             f"(article Schneier · analyse Crowley · prérequis M1 · fallback)."
@@ -38,28 +48,75 @@ def _render_intro() -> None:
 
 
 def _init_assistant() -> None:
-    """Initialise l'assistant IA dans le session state si nécessaire."""
-    for key in ("ai_messages", "ai_assistant", "ai_error"):
-        if key not in st.session_state:
-            st.session_state[key] = [] if key == "ai_messages" else ("" if key == "ai_error" else None)
+    """Initialise l'assistant IA dans le session state si nécessaire.
 
-    if st.session_state.ai_assistant is not None or st.session_state.ai_error:
+    Sans clé API, ou si l'initialisation Gemini/ChromaDB échoue, on bascule
+    sur ``OfflineAssistant`` au lieu d'afficher une erreur.
+    """
+    st.session_state.setdefault("ai_messages", [])
+    st.session_state.setdefault("ai_assistant", None)
+    st.session_state.setdefault("ai_error", "")
+
+    if st.session_state.ai_assistant is not None:
+        return
+
+    from ai.assistant import OfflineAssistant, SolitaireAssistant, get_api_key
+
+    if not get_api_key():
+        st.session_state.ai_error = ""
+        st.session_state.ai_assistant = OfflineAssistant()
         return
 
     with st.spinner("Chargement de l'assistant IA..."):
         try:
-            from ai.assistant import SolitaireAssistant
             st.session_state.ai_assistant = SolitaireAssistant()
+            st.session_state.ai_error = ""
         except Exception as exc:
-            st.session_state.ai_error = str(exc)
+            st.session_state.ai_error = type(exc).__name__
+            st.session_state.ai_assistant = OfflineAssistant()
 
 
-def _render_error() -> None:
-    st.error(f"Erreur d'initialisation de l'assistant : {st.session_state.ai_error}")
-    if st.button("Réessayer", key="ai_retry"):
-        st.session_state.ai_error = ""
-        st.session_state.ai_assistant = None
-        st.rerun()
+def _render_offline_notice() -> None:
+    if st.session_state.ai_error:
+        st.warning(
+            f"Gemini est indisponible ({st.session_state.ai_error}) : l'assistant fonctionne "
+            "en mode hors ligne et affiche les passages pertinents de la base de connaissances."
+        )
+        if st.button("Réessayer avec Gemini", key="ai_retry"):
+            st.session_state.ai_error = ""
+            st.session_state.ai_assistant = None
+            st.rerun()
+    else:
+        st.info(
+            "Mode hors ligne : aucune clé `GEMINI_API_KEY` n'est configurée. L'assistant affiche "
+            "les passages les plus pertinents de la base de connaissances, sans génération. "
+            "Pour le mode RAG complet, copiez `.env.example` en `.env` et renseignez la clé."
+        )
+
+
+def _stream_answer(
+    question: str,
+    history: list[dict],
+    context: str | None = None,
+) -> Iterator[str]:
+    """Flux de réponse ; en cas d'erreur Gemini (quota, réseau…), repli hors ligne."""
+    from ai.assistant import OfflineAssistant
+
+    assistant = st.session_state.ai_assistant
+    try:
+        yield from assistant.stream_ask(
+            question=question,
+            conversation_history=history,
+            context=context,
+        )
+    except Exception as exc:
+        if assistant.mode == "offline":
+            raise
+        yield (
+            f"\n\n_Gemini a renvoyé une erreur ({type(exc).__name__}) : "
+            "réponse de secours hors ligne._\n\n"
+        )
+        yield OfflineAssistant().ask(question)
 
 
 
@@ -100,7 +157,7 @@ def _render_message_history() -> None:
                     f"font-family:'JetBrains Mono',monospace;\">"
                     f'<span style="color:#5f82a6;font-weight:bold;font-size:0.75em;'
                     f'letter-spacing:0.1em;text-transform:uppercase;">Vous</span>'
-                    f'<br>{msg["content"]}</div>',
+                    f'<br>{html.escape(msg["content"])}</div>',
                     unsafe_allow_html=True,
                 )
             else:
@@ -116,7 +173,6 @@ def _render_message_history() -> None:
 
 
 def _render_chat_form() -> None:
-    assistant = st.session_state.ai_assistant
     with st.form("ai_chat_form", clear_on_submit=True):
         user_input = st.text_area(
             "Votre question",
@@ -154,9 +210,9 @@ def _render_chat_form() -> None:
         try:
             response_text = ""
             response_placeholder = st.empty()
-            for chunk in assistant.stream_ask(
-                question=question,
-                conversation_history=st.session_state.ai_messages[:-1],
+            for chunk in _stream_answer(
+                question,
+                st.session_state.ai_messages[:-1],
                 context=app_context,
             ):
                 response_text += chunk
@@ -167,7 +223,9 @@ def _render_chat_form() -> None:
                 "content": response_text,
             })
         except Exception as exc:
-            st.error(f"Erreur lors de la génération : {exc}")
+            st.session_state.ai_messages.pop()
+            st.error(f"Erreur lors de la génération : {type(exc).__name__}")
+            return
 
     st.rerun()
 
@@ -192,21 +250,18 @@ def _render_suggestions() -> None:
 
 
 def _handle_suggestion(question: str) -> None:
-    assistant = st.session_state.ai_assistant
     st.session_state.ai_messages.append({"role": "user", "content": question})
     with st.spinner("Réflexion en cours..."):
         try:
-            response_text = ""
-            for chunk in assistant.stream_ask(
-                question=question,
-                conversation_history=st.session_state.ai_messages[:-1],
-            ):
-                response_text += chunk
+            response_text = "".join(
+                _stream_answer(question, st.session_state.ai_messages[:-1])
+            )
             st.session_state.ai_messages.append({
                 "role": "assistant",
                 "content": response_text,
             })
         except Exception as exc:
             st.session_state.ai_messages.pop()
-            st.error(f"Erreur : {exc}")
+            st.error(f"Erreur : {type(exc).__name__}")
+            return
     st.rerun()

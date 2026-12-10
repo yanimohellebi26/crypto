@@ -2,18 +2,47 @@
 
 Utilise une base de connaissances (fichiers txt dans ai/knowledge/) et des
 chunks de secours codés en dur pour répondre aux questions sur Solitaire.
+
+Sans clé ``GEMINI_API_KEY``, ``OfflineAssistant`` prend le relais : il renvoie
+les passages les plus pertinents de la même base (recherche lexicale BM25),
+sans appel réseau ni génération.
 """
 
 from __future__ import annotations
 
+import math
 import os
-import warnings
+import re
+import unicodedata
+from collections import Counter
 from pathlib import Path
 from typing import Iterator
 
 from dotenv import load_dotenv
 
 load_dotenv()
+
+
+class MissingAPIKeyError(ValueError):
+    """Aucune clé GEMINI_API_KEY n'est disponible (ni .env, ni secrets Streamlit)."""
+
+
+def get_api_key() -> str:
+    """Renvoie la clé Gemini, ou une chaîne vide si elle est absente.
+
+    Ordre de recherche : variable d'environnement (ou ``.env``), puis
+    ``st.secrets``. Ne lève jamais d'exception : l'absence de fichier
+    ``secrets.toml`` est le cas normal en local.
+    """
+    key = os.getenv("GEMINI_API_KEY", "")
+    if key:
+        return key
+    try:
+        import streamlit as st
+
+        return str(st.secrets.get("GEMINI_API_KEY", "") or "")
+    except Exception:
+        return ""
 
 # Chunks de secours (utilisés si les fichiers txt ne couvrent pas le sujet)
 KNOWLEDGE_CHUNKS: list[dict[str, str]] = [
@@ -379,15 +408,14 @@ des sources primaires (Schneier, Crowley, prérequis académiques). Utilise-les 
 class SolitaireAssistant:
     """Assistant RAG : ChromaDB pour les embeddings, Gemini pour la génération."""
 
+    mode = "gemini"
+
     def __init__(self, api_key: str | None = None) -> None:
-        import streamlit as st
-        self._api_key = (
-            api_key
-            or os.getenv("GEMINI_API_KEY", "")
-            or st.secrets.get("GEMINI_API_KEY", "")
-        )
+        self._api_key = api_key or get_api_key()
         if not self._api_key:
-            raise ValueError("GEMINI_API_KEY manquant. Définissez-le dans .env ou dans les secrets Streamlit Cloud.")
+            raise MissingAPIKeyError(
+                "GEMINI_API_KEY manquant. Définissez-le dans .env ou dans les secrets Streamlit Cloud."
+            )
 
         # Import et configuration du SDK (ici, pas au niveau module pour éviter les conflits)
         import google.generativeai as genai
@@ -548,6 +576,113 @@ class SolitaireAssistant:
             if chunk.text:
                 yield chunk.text
 
+
+# -- Mode hors ligne (sans clé API) --
+
+_WORD_RE = re.compile(r"[a-z0-9]+")
+_STOPWORDS = frozenset(
+    "les des une un le la de du et en est que qui quoi dans pour par sur au aux ce cet cette ces "
+    "il elle on ne pas plus avec son sa ses leur leurs mais ou donc comment quel quelle quels "
+    "quelles pourquoi fonctionne explique moi peut etre avoir fait the and for with what how".split()
+)
+_OFFLINE_EXCERPT_CHARS = 700
+
+
+def _tokenize(text: str) -> list[str]:
+    """Minuscules, sans accents, sans mots vides, pluriels simples ramenés au singulier."""
+    text = unicodedata.normalize("NFKD", text.lower())
+    text = "".join(c for c in text if not unicodedata.combining(c))
+    tokens = []
+    for word in _WORD_RE.findall(text):
+        if len(word) < 3 or word in _STOPWORDS:
+            continue
+        if len(word) > 3 and word[-1] in "sx":
+            word = word[:-1]
+        tokens.append(word)
+    return tokens
+
+
+class OfflineAssistant:
+    """Assistant de repli sans clé API : recherche BM25 dans la base de connaissances.
+
+    Même interface que ``SolitaireAssistant`` (``retrieve``, ``ask``,
+    ``stream_ask``, ``knowledge_count``) mais sans réseau ni génération :
+    la réponse est la liste des passages les plus pertinents.
+    """
+
+    mode = "offline"
+    _K1 = 1.5
+    _B = 0.75
+
+    def __init__(self, chunks: list[dict[str, str]] | None = None) -> None:
+        self._chunks = list(ALL_KNOWLEDGE_CHUNKS if chunks is None else chunks)
+        # Le titre compte double : il résume le passage.
+        self._docs = [
+            Counter(_tokenize(f"{c['title']} {c['title']} {c['text']}")) for c in self._chunks
+        ]
+        self._lengths = [sum(d.values()) for d in self._docs]
+        self._avg_len = (sum(self._lengths) / len(self._lengths)) if self._lengths else 0.0
+        self._df = Counter(term for d in self._docs for term in d)
+        self.knowledge_count = len(self._chunks)
+
+    def retrieve(self, query: str, n_results: int = 3) -> list[dict]:
+        """Renvoie jusqu'à ``n_results`` passages au score BM25 strictement positif."""
+        terms = set(_tokenize(query))
+        n_docs = len(self._docs)
+        scored: list[tuple[float, int]] = []
+        for i, doc in enumerate(self._docs):
+            score = 0.0
+            for term in terms:
+                tf = doc.get(term, 0)
+                if not tf:
+                    continue
+                idf = math.log(1 + (n_docs - self._df[term] + 0.5) / (self._df[term] + 0.5))
+                norm = self._K1 * (1 - self._B + self._B * self._lengths[i] / self._avg_len)
+                score += idf * tf * (self._K1 + 1) / (tf + norm)
+            if score > 0:
+                scored.append((score, i))
+        scored.sort(key=lambda item: item[0], reverse=True)
+        return [
+            {
+                "title": self._chunks[i]["title"],
+                "text": self._chunks[i]["text"],
+                "score": score,
+            }
+            for score, i in scored[:n_results]
+        ]
+
+    def ask(
+        self,
+        question: str,
+        conversation_history: list[dict] | None = None,
+        context: str | None = None,
+        n_passages: int = 3,
+    ) -> str:
+        """Formate les passages les plus pertinents en Markdown."""
+        passages = self.retrieve(question, n_results=n_passages)
+        if not passages:
+            return (
+                "Mode hors ligne : aucun passage de la base de connaissances ne correspond "
+                "à cette question. Essayez avec des mots-clés (ex. « triple coupe », "
+                "« biais de Crowley », « vecteurs de Schneier »)."
+            )
+        parts = ["Mode hors ligne — passages les plus pertinents de la base de connaissances :"]
+        for rank, passage in enumerate(passages, 1):
+            text = passage["text"]
+            if len(text) > _OFFLINE_EXCERPT_CHARS:
+                text = text[:_OFFLINE_EXCERPT_CHARS].rsplit(" ", 1)[0] + " […]"
+            parts.append(f"**{rank}. {passage['title']}**\n\n{text}")
+        return "\n\n".join(parts)
+
+    def stream_ask(
+        self,
+        question: str,
+        conversation_history: list[dict] | None = None,
+        context: str | None = None,
+        n_passages: int = 3,
+    ) -> Iterator[str]:
+        """Même interface que ``SolitaireAssistant.stream_ask`` (un seul morceau)."""
+        yield self.ask(question, conversation_history, context, n_passages)
 
 
 def build_context_from_state(state: dict) -> str:
