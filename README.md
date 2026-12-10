@@ -90,3 +90,9 @@ l'application sans clé API (via `streamlit.testing`). `tests/test_performance.p
 pip install playwright && playwright install chromium
 python take_screenshots.py      # lance un serveur temporaire, écrit dans docs/screenshots/
 ```
+
+## Licence
+
+Code sous licence [MIT](LICENSE). Les images du paquet « classique »
+(`visuals/real_deck/`) sont téléchargées depuis [deckofcardsapi.com](https://deckofcardsapi.com)
+par `visuals/download_real_deck.py` et restent soumises aux conditions de leur source.
