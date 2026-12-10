@@ -12,15 +12,16 @@ Cryptography course project combining classical cipher implementation with moder
 ## Tech Stack
 - **Frontend**: Streamlit (multi-tab UI)
 - **Backend**: Python
-- **AI/ML**: Google Gemini API, ChromaDB, Sentence-Transformers
-- **Analysis**: Plotly, NumPy, SciPy
-- **Testing**: pytest
+- **AI/ML**: Google Gemini API (`gemini-2.5-flash` for answers, `gemini-embedding-001` for embeddings, `gemini-2.5-flash-image` for card artwork), ChromaDB
+- **Analysis**: Plotly, NumPy, SciPy, pandas
+- **Testing**: pytest (173 tests), ruff, GitHub Actions CI
 - **Visualization**: Pillow (card rendering)
 
 ## Key Features
-- Complete Solitaire/Pontifex cipher (encrypt, decrypt, keystream) with all 5 deck operations
-- Multi-tab Streamlit UI (encrypt, decrypt, demo, analysis, AI assistant)
-- RAG assistant with ChromaDB vector store + Gemini LLM for crypto Q&A
+- Complete Solitaire/Pontifex cipher (encrypt, decrypt, keystream) with all 5 deck operations, checked against Schneier's official test vectors
+- Multi-tab Streamlit UI (encrypt, decrypt, step-by-step demo on a card table, analysis, AI assistant, report)
+- Keystream analysis: χ², Shannon entropy, index of coincidence, NIST runs test, avalanche effect, Crowley's bias
+- RAG assistant with ChromaDB vector store + Gemini LLM for crypto Q&A; offline retrieval mode without an API key; Gemini call quotas for the public demo
 - Security demonstrations: key reuse vulnerability and frequency analysis
 - Card visualization via Gemini image generation + Pillow
 
@@ -42,3 +43,5 @@ Complete
 
 ## Links
 - GitHub: https://github.com/yanimohellebi26/crypto
+- Demo: https://crypto-master1.streamlit.app/ (Streamlit Community Cloud, sleeps when idle)
+- Report: [rapport.pdf](rapport.pdf) (16 pages)
