@@ -34,8 +34,14 @@ sans génération). Sur Streamlit Community Cloud, la clé se déclare dans les 
 ## Lancer les tests
 
 ```bash
-pytest
+pytest                          # configuration dans pytest.ini (dossier tests/)
+pytest --cov=core --cov=ai      # avec couverture
 ```
+
+La suite vérifie notamment les vecteurs de test officiels de Schneier, les cas limites des
+cinq opérations, l'aller-retour chiffrement/déchiffrement et le fonctionnement de
+l'application sans clé API (via `streamlit.testing`). `tests/test_performance.py` régénère
+`reports/performance_scaling.html`.
 
 ## Lancer l'application
 
