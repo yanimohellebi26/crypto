@@ -63,6 +63,10 @@ La clé Gemini est facultative : sans elle, l'application fonctionne et l'assist
 passe en mode hors ligne (il affiche les passages pertinents de sa base de connaissances,
 sans génération). Sur Streamlit Community Cloud, la clé se déclare dans les secrets de l'app.
 
+Pour une démo publique, les appels Gemini sont plafonnés (`GEMINI_SESSION_LIMIT`, 20 par
+session ; `GEMINI_DAILY_LIMIT`, 300 par 24 h pour le serveur). Au-delà, ou si Gemini renvoie
+une erreur, l'assistant répond en mode hors ligne au lieu d'échouer.
+
 ## Lancer l'application
 
 ```bash

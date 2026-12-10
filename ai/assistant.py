@@ -13,8 +13,11 @@ from __future__ import annotations
 import math
 import os
 import re
+import threading
+import time
 import unicodedata
-from collections import Counter
+from collections import Counter, deque
+from collections.abc import Callable, MutableMapping
 from pathlib import Path
 from typing import Iterator
 
@@ -43,6 +46,72 @@ def get_api_key() -> str:
         return str(st.secrets.get("GEMINI_API_KEY", "") or "")
     except Exception:
         return ""
+
+
+# -- Quota d'appels Gemini (démo publique avec clé côté serveur) --
+
+def _env_int(name: str, default: int) -> int:
+    try:
+        return max(0, int(os.getenv(name, default)))
+    except ValueError:
+        return default
+
+
+class GeminiQuota:
+    """Nombre maximal d'appels Gemini sur une fenêtre glissante, partagé par le processus.
+
+    Le module étant importé une seule fois par le serveur Streamlit, l'instance
+    ``DAILY_QUOTA`` est commune à toutes les sessions.
+    """
+
+    def __init__(
+        self,
+        limit: int,
+        window_s: float = 24 * 3600,
+        clock: Callable[[], float] = time.monotonic,
+    ) -> None:
+        self.limit = limit
+        self.window_s = window_s
+        self._clock = clock
+        self._calls: deque[float] = deque()
+        self._lock = threading.Lock()
+
+    def try_acquire(self) -> bool:
+        """Réserve un appel ; renvoie False si le quota de la fenêtre est atteint."""
+        with self._lock:
+            now = self._clock()
+            while self._calls and now - self._calls[0] >= self.window_s:
+                self._calls.popleft()
+            if len(self._calls) >= self.limit:
+                return False
+            self._calls.append(now)
+            return True
+
+
+SESSION_LIMIT = _env_int("GEMINI_SESSION_LIMIT", 20)
+DAILY_QUOTA = GeminiQuota(_env_int("GEMINI_DAILY_LIMIT", 300))
+_SESSION_COUNTER_KEY = "gemini_calls"
+
+
+def acquire_gemini_call(
+    session_state: MutableMapping,
+    quota: GeminiQuota | None = None,
+    session_limit: int | None = None,
+) -> str | None:
+    """Réserve un appel Gemini pour cette session.
+
+    Renvoie ``None`` si l'appel est autorisé, sinon la raison du refus
+    (l'appelant bascule alors sur une réponse hors ligne).
+    """
+    quota = DAILY_QUOTA if quota is None else quota
+    session_limit = SESSION_LIMIT if session_limit is None else session_limit
+    used = session_state.get(_SESSION_COUNTER_KEY, 0)
+    if used >= session_limit:
+        return f"limite de {session_limit} requêtes Gemini par session atteinte"
+    if not quota.try_acquire():
+        return "quota quotidien de requêtes Gemini de la démo atteint"
+    session_state[_SESSION_COUNTER_KEY] = used + 1
+    return None
 
 # Chunks de secours (utilisés si les fichiers txt ne couvrent pas le sujet)
 KNOWLEDGE_CHUNKS: list[dict[str, str]] = [

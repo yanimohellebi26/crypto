@@ -99,10 +99,16 @@ def _stream_answer(
     history: list[dict],
     context: str | None = None,
 ) -> Iterator[str]:
-    """Flux de réponse ; en cas d'erreur Gemini (quota, réseau…), repli hors ligne."""
-    from ai.assistant import OfflineAssistant
+    """Flux de réponse ; quota atteint ou erreur Gemini (réseau…) : repli hors ligne."""
+    from ai.assistant import OfflineAssistant, acquire_gemini_call
 
     assistant = st.session_state.ai_assistant
+    if assistant.mode != "offline":
+        refusal = acquire_gemini_call(st.session_state)
+        if refusal:
+            yield f"_Gemini non sollicité ({refusal}) : réponse hors ligne._\n\n"
+            yield OfflineAssistant().ask(question)
+            return
     try:
         yield from assistant.stream_ask(
             question=question,

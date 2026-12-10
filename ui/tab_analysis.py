@@ -262,7 +262,7 @@ def _render_ai_interpretation(metrics: dict) -> None:
     """Interprétation des résultats statistiques par l'IA Gemini."""
     st.markdown("##### Interprétation par l'IA (Cryptanalyste)")
 
-    from ai.assistant import get_api_key
+    from ai.assistant import acquire_gemini_call, get_api_key
 
     api_key = get_api_key()
     if not api_key:
@@ -271,11 +271,15 @@ def _render_ai_interpretation(metrics: dict) -> None:
             "(`.env` ou secrets Streamlit). Les métriques ci-dessus restent calculées localement."
         )
 
-    if st.button(
+    clicked = st.button(
         "Interpréter ces résultats avec l'IA",
         key="btn_ai_interpret",
         disabled=not api_key,
-    ):
+    )
+    refusal = acquire_gemini_call(st.session_state) if clicked else None
+    if refusal:
+        st.warning(f"Interprétation non lancée : {refusal}.")
+    if clicked and not refusal:
         with st.spinner("Analyse cryptographique par Gemini en cours..."):
             try:
                 import google.generativeai as genai
