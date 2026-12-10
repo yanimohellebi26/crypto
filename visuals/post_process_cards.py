@@ -10,11 +10,10 @@ Usage:
 """
 
 import argparse
-import sys
 from pathlib import Path
 from dataclasses import dataclass
 
-from PIL import Image, ImageDraw, ImageFont, ImageFilter
+from PIL import Image, ImageDraw, ImageFont
 
 ASSETS_DIR = Path(__file__).parent / "assets"
 OUTPUT_DIR = Path(__file__).parent / "output"

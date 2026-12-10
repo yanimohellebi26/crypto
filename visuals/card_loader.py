@@ -379,7 +379,7 @@ def render_deck_grid(
             hl = h.get(card, "")
             bc = HIGHLIGHT_COLORS.get(hl, "transparent")
             border = f"3px solid {bc}" if hl else "2px solid #0f172a"
-            glow = f"box-shadow:0 2px 8px rgba(0,0,0,0.4);" if hl else ""
+            glow = "box-shadow:0 2px 8px rgba(0,0,0,0.4);" if hl else ""
             name = card_short_name(card)
             pos_color = bc if hl else "#334155"
 
@@ -502,7 +502,7 @@ def render_poker_table(
             )
         else:
             border = f"2px solid {bc}" if hl_key else "1px solid #2d5a34"
-            glow = f"box-shadow:0 2px 8px rgba(0,0,0,0.4);" if hl_key else ""
+            glow = "box-shadow:0 2px 8px rgba(0,0,0,0.4);" if hl_key else ""
             # Dim non-highlighted cards strongly so active ones pop
             opacity = "1" if hl_key else "0.3"
             scale = "transform:scale(1.08);" if hl_key else ""

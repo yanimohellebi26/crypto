@@ -1,0 +1,7 @@
+# Lint exécuté en CI (.github/workflows/ci.yml) : `ruff check .`
+target-version = "py311"
+line-length = 120
+
+[lint]
+# Erreurs réelles uniquement : syntaxe, noms non définis, imports inutilisés…
+select = ["E4", "E7", "E9", "F"]

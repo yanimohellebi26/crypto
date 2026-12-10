@@ -7,7 +7,6 @@ Inclut l'attaque par crib-dragging.
 from __future__ import annotations
 
 from core.encryption import encrypt, normalize_text
-from core.keystream import generate_keystream, key_deck
 
 
 def demo_key_reuse(
@@ -137,7 +136,7 @@ def compute_security_metrics() -> dict:
 
     return {
         "key_space": factorial_54,
-        "key_space_str": f"54! ≈ 2.31 × 10^71",
+        "key_space_str": "54! ≈ 2.31 × 10^71",
         "entropy_bits": entropy_bits,
         "aes128_bits": aes128_bits,
         "aes256_bits": aes256_bits,

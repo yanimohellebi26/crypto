@@ -1,5 +1,7 @@
 # Projet Solitaire Cipher
 
+[![CI](https://github.com/yanimohellebi26/crypto/actions/workflows/ci.yml/badge.svg)](https://github.com/yanimohellebi26/crypto/actions/workflows/ci.yml)
+
 Implémentation de l'algorithme de chiffrement Solitaire de Bruce Schneier,
 avec interface Streamlit, assistant IA, et analyse cryptographique.
 
@@ -36,7 +38,10 @@ sans génération). Sur Streamlit Community Cloud, la clé se déclare dans les 
 ```bash
 pytest                          # configuration dans pytest.ini (dossier tests/)
 pytest --cov=core --cov=ai      # avec couverture
+ruff check .                    # lint (règles dans ruff.toml)
 ```
+
+La CI GitHub Actions (`.github/workflows/ci.yml`) lance le lint et les tests sous Python 3.11 et 3.13.
 
 La suite vérifie notamment les vecteurs de test officiels de Schneier, les cas limites des
 cinq opérations, l'aller-retour chiffrement/déchiffrement et le fonctionnement de

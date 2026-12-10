@@ -11,7 +11,6 @@ import time
 from pathlib import Path
 
 import plotly.graph_objects as go
-import pytest
 
 from core.encryption import encrypt
 

@@ -7,7 +7,6 @@ vérification expérimentale du biais de Crowley, indice de coïncidence.
 from __future__ import annotations
 
 import math
-from collections import Counter
 
 import numpy as np
 from scipy import stats

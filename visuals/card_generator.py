@@ -3,11 +3,8 @@
 import os
 import sys
 import time
-import json
-import base64
 from pathlib import Path
 from dataclasses import dataclass
-from typing import Optional
 
 # Fix Windows console encoding for Unicode characters
 if sys.platform == "win32":
@@ -326,7 +323,7 @@ def generate_back() -> bool:
             if part.inline_data is not None:
                 image = part.as_image()
                 image.save(str(output_path))
-                print(f"  ✅ Dos de carte → back.png")
+                print("  ✅ Dos de carte → back.png")
                 return True
 
         print("  ❌ Dos — aucune image dans la réponse")

@@ -8,7 +8,6 @@ Couvre :
 
 from __future__ import annotations
 
-import pytest
 
 from core.deck import create_deck
 from core.encryption import decrypt, encrypt, normalize_text

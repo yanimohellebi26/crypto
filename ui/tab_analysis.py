@@ -126,7 +126,7 @@ def _render_keystream_analysis() -> None:
 
 def _render_distribution_and_autocorr(ks_arr: np.ndarray, n_samples: int) -> None:
     """Graphe 1×2 : distribution + autocorrélation."""
-    from security.crypto_analysis import autocorrelation, shannon_entropy, max_entropy
+    from security.crypto_analysis import autocorrelation
 
     counts = np.bincount(ks_arr, minlength=27)[1:]
     expected = n_samples / 26.0
@@ -169,7 +169,7 @@ def _render_distribution_and_autocorr(ks_arr: np.ndarray, n_samples: int) -> Non
         showlegend=False,
     ), row=1, col=2)
     fig.add_hline(y=ci_95, line_dash="dot", line_color=_RED,
-                  annotation_text=f"+1.96/√n", annotation_font_color=_RED,
+                  annotation_text="+1.96/√n", annotation_font_color=_RED,
                   row=1, col=2)
     fig.add_hline(y=-ci_95, line_dash="dot", line_color=_RED, row=1, col=2)
     fig.add_hline(y=0, line_color="#888", line_width=0.5, row=1, col=2)
@@ -212,7 +212,7 @@ def _render_statistical_tests(ks_arr: np.ndarray) -> dict:
     with c1:
         st.markdown("**Test du χ² d'uniformité**")
         st.latex(r"\chi^2 = \sum_{i=1}^{26} \frac{(O_i - E_i)^2}{E_i}")
-        st.metric("χ²", f"{chi2_stat:.2f}", delta=f"ddl = 25")
+        st.metric("χ²", f"{chi2_stat:.2f}", delta="ddl = 25")
         st.metric("p-valeur", f"{p_chi2:.4f}",
                   delta="Uniforme" if p_chi2 > 0.05 else "Non-uniforme")
 
@@ -431,7 +431,7 @@ def _render_key_reuse_demo() -> None:
     if not st.button("Lancer l'analyse de réutilisation", key="kr_btn"):
         return
 
-    from security.key_reuse_demo import crib_drag_attack, demo_key_reuse
+    from security.key_reuse_demo import demo_key_reuse
 
     kr_result = demo_key_reuse(
         kr_msg1, kr_msg2,
