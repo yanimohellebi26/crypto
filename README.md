@@ -2,6 +2,10 @@
 
 [![CI](https://github.com/yanimohellebi26/crypto/actions/workflows/ci.yml/badge.svg)](https://github.com/yanimohellebi26/crypto/actions/workflows/ci.yml)
 
+**▶ Démo en ligne : [crypto-master1.streamlit.app](https://crypto-master1.streamlit.app/)**
+— hébergée sur Streamlit Community Cloud ; après une période d'inactivité, l'app se met en
+veille : cliquer sur « Yes, get this app back up! » et patienter environ une minute.
+
 Implémentation de l'algorithme de chiffrement **Solitaire** de Bruce Schneier (1999, le
 « Pontifex » du roman *Cryptonomicon*), avec une interface Streamlit, une démonstration
 pas à pas sur un tapis de cartes, des outils d'analyse cryptographique et un assistant IA
