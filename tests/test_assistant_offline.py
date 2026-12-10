@@ -106,3 +106,16 @@ def test_app_assistant_tab_runs_offline_without_key(no_api_key):
     messages = at.session_state["ai_messages"]
     assert [m["role"] for m in messages] == ["user", "assistant"]
     assert messages[1]["content"].startswith("Mode hors ligne")
+
+
+def test_app_analysis_tab_disables_gemini_interpretation_without_key(no_api_key):
+    from streamlit.testing.v1 import AppTest
+
+    at = AppTest.from_file(str(ROOT / "app.py"), default_timeout=60)
+    at.run()
+    at.button(key="btn_analyze").click().run()
+
+    assert not at.exception
+    assert not at.error
+    assert at.button(key="btn_ai_interpret").disabled
+    assert any("Gemini indisponible" in info.value for info in at.info)

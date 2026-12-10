@@ -261,24 +261,29 @@ def _render_statistical_tests(ks_arr: np.ndarray) -> dict:
 def _render_ai_interpretation(metrics: dict) -> None:
     """Interprétation des résultats statistiques par l'IA Gemini."""
     st.markdown("##### Interprétation par l'IA (Cryptanalyste)")
-    
-    if st.button("Interpréter ces résultats avec l'IA", key="btn_ai_interpret"):
+
+    from ai.assistant import get_api_key
+
+    api_key = get_api_key()
+    if not api_key:
+        st.info(
+            "Interprétation par Gemini indisponible : aucune clé `GEMINI_API_KEY` n'est configurée "
+            "(`.env` ou secrets Streamlit). Les métriques ci-dessus restent calculées localement."
+        )
+
+    if st.button(
+        "Interpréter ces résultats avec l'IA",
+        key="btn_ai_interpret",
+        disabled=not api_key,
+    ):
         with st.spinner("Analyse cryptographique par Gemini en cours..."):
             try:
-                import os
                 import google.generativeai as genai
-                from dotenv import load_dotenv
-                
-                load_dotenv()
-                api_key = os.getenv("GEMINI_API_KEY") or st.secrets.get("GEMINI_API_KEY", "")
-                
-                if not api_key:
-                    st.error("Clé API Gemini introuvable. Configurez `GEMINI_API_KEY` dans `.env` ou les secrets Streamlit Cloud.")
-                else:
-                    genai.configure(api_key=api_key)
-                    model = genai.GenerativeModel("models/gemini-2.5-pro")
-                    
-                    prompt = f"""Tu es un cryptanalyste mathématicien expert.
+
+                genai.configure(api_key=api_key)
+                model = genai.GenerativeModel("models/gemini-2.5-pro")
+
+                prompt = f"""Tu es un cryptanalyste mathématicien expert.
 On te fournit les résultats statistiques suivants issus de l'analyse d'un flux de clés généré par l'algorithme Solitaire (sur un alphabet de 26 lettres) :
 - Nombre d'échantillons (N) : {metrics['n_samples']}
 - Test d'uniformité du χ² : Statistique = {metrics['chi2_stat']:.2f}, p-valeur = {metrics['p_chi2']:.4f}
@@ -294,8 +299,8 @@ Agis comme un mathématicien qui observe ces résultats cryptographiques.
 Rédige une réponse incisive (max 3-4 paragraphes). Utilise le markdown pour mettre en valeur les points clés (gras, listes).
 IMPORTANT : N'utilise AUCUN emoji dans ta réponse. Rédige en prose académique sobre.
 """
-                    response = model.generate_content(prompt)
-                    st.session_state["ai_interpretation_text"] = response.text
+                response = model.generate_content(prompt)
+                st.session_state["ai_interpretation_text"] = response.text
             except Exception as e:
                 st.error(f"Erreur lors de l'appel à l'API Gemini : {e}")
 
