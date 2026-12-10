@@ -70,10 +70,18 @@ _IDLE_JS = """() => !document.querySelector(
 
 
 def _wait_idle(page: Page) -> None:
-    """Attend la fin du rerun Streamlit (plus d'élément périmé ni de spinner)."""
+    """Attend la fin des reruns Streamlit (plus d'élément périmé ni de spinner).
+
+    Un bouton peut enchaîner deux exécutions (callback puis ``st.rerun()``) :
+    l'état « inactif » doit donc tenir deux vérifications de suite.
+    """
     page.wait_for_timeout(800)
-    page.wait_for_function(_IDLE_JS, timeout=90_000)
-    page.wait_for_timeout(1500)
+    for _ in range(30):
+        page.wait_for_function(_IDLE_JS, timeout=90_000)
+        page.wait_for_timeout(1500)
+        if page.evaluate(_IDLE_JS):
+            return
+    raise TimeoutError("L'application ne se stabilise pas.")
 
 
 def _shoot_main(page: Page, name: str) -> Path:
