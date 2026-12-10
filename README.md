@@ -21,6 +21,16 @@ docs/           → Rapport et captures d'écran
 pip install -r requirements.txt
 ```
 
+## Configuration
+
+```bash
+cp .env.example .env   # puis renseigner GEMINI_API_KEY
+```
+
+La clé Gemini est facultative : sans elle, l'application fonctionne et l'assistant IA
+passe en mode hors ligne (il affiche les passages pertinents de sa base de connaissances,
+sans génération). Sur Streamlit Community Cloud, la clé se déclare dans les secrets de l'app.
+
 ## Lancer les tests
 
 ```bash
