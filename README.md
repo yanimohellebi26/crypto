@@ -60,7 +60,7 @@ pip install -r requirements.txt
 ## Configuration
 
 ```bash
-cp .env.example .env   # puis renseigner GEMINI_API_KEY
+cp .env.example .env   # puis renseigner VERTEX_API_KEY et VERTEX_PROJECT (ou GEMINI_API_KEY)
 ```
 
 La clé Gemini est facultative : sans elle, l'application fonctionne et l'assistant IA
