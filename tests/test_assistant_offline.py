@@ -30,7 +30,8 @@ class _SecretsWithoutFile:
 def no_api_key(monkeypatch):
     import streamlit as st
 
-    monkeypatch.delenv("GEMINI_API_KEY", raising=False)
+    for name in ("GEMINI_API_KEY", "VERTEX_API_KEY", "VERTEX_PROJECT", "VERTEX_LOCATION", "GEMINI_MODEL"):
+        monkeypatch.delenv(name, raising=False)
     monkeypatch.setattr(st, "secrets", _SecretsWithoutFile())
 
 
@@ -38,9 +39,25 @@ def test_get_api_key_without_key_returns_empty(no_api_key):
     assert get_api_key() == ""
 
 
-def test_get_api_key_reads_environment(monkeypatch):
+def test_get_api_key_reads_environment(no_api_key, monkeypatch):
     monkeypatch.setenv("GEMINI_API_KEY", "test-key")
     assert get_api_key() == "test-key"
+
+
+def test_vertex_key_takes_priority_and_is_stripped(no_api_key, monkeypatch):
+    from ai.assistant import get_vertex_config
+
+    monkeypatch.setenv("GEMINI_API_KEY", "studio-key")
+    monkeypatch.setenv("VERTEX_API_KEY", "vertex-key\r")
+    assert get_api_key() == "studio-key"  # sans projet, Vertex n'est pas utilisable
+    monkeypatch.setenv("VERTEX_PROJECT", "projet")
+    assert get_api_key() == "vertex-key"
+    assert get_vertex_config() == {
+        "api_key": "vertex-key",
+        "project": "projet",
+        "location": "global",
+        "model": "gemini-3.5-flash-lite",
+    }
 
 
 def test_solitaire_assistant_raises_explicit_error_without_key(no_api_key):

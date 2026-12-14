@@ -3,9 +3,15 @@
 Utilise une base de connaissances (fichiers txt dans ai/knowledge/) et des
 chunks de secours codés en dur pour répondre aux questions sur Solitaire.
 
-Sans clé ``GEMINI_API_KEY``, ``OfflineAssistant`` prend le relais : il renvoie
-les passages les plus pertinents de la même base (recherche lexicale BM25),
-sans appel réseau ni génération.
+Deux façons d'atteindre Gemini (voir ``make_gemini_client``) :
+
+- Vertex AI en mode express : ``VERTEX_API_KEY`` et ``VERTEX_PROJECT`` (modèle
+  ``GEMINI_MODEL``, ``gemini-3.5-flash-lite`` par défaut) ; prioritaire ;
+- AI Studio : ``GEMINI_API_KEY``.
+
+Sans aucune clé, ``OfflineAssistant`` prend le relais : il renvoie les passages
+les plus pertinents de la même base (recherche lexicale BM25), sans appel
+réseau ni génération.
 """
 
 from __future__ import annotations
@@ -27,25 +33,173 @@ load_dotenv()
 
 
 class MissingAPIKeyError(ValueError):
-    """Aucune clé GEMINI_API_KEY n'est disponible (ni .env, ni secrets Streamlit)."""
+    """Aucune clé Gemini n'est disponible (ni .env, ni secrets Streamlit)."""
+
+
+def _setting(name: str) -> str:
+    """Variable d'environnement (ou ``.env``), sinon ``st.secrets``, sinon chaîne vide.
+
+    Ne lève jamais d'exception : l'absence de fichier ``secrets.toml`` est le
+    cas normal en local. Les blancs (dont un ``\\r`` de fin de ligne) sont retirés.
+    """
+    value = os.getenv(name, "")
+    if not value:
+        try:
+            import streamlit as st
+
+            value = str(st.secrets.get(name, "") or "")
+        except Exception:
+            value = ""
+    return value.strip()
+
+
+def get_vertex_config() -> dict[str, str] | None:
+    """Réglages Vertex AI, ou ``None`` s'il manque la clé ou le projet."""
+    key, project = _setting("VERTEX_API_KEY"), _setting("VERTEX_PROJECT")
+    if not (key and project):
+        return None
+    return {
+        "api_key": key,
+        "project": project,
+        "location": _setting("VERTEX_LOCATION") or "global",
+        "model": _setting("GEMINI_MODEL") or "gemini-3.5-flash-lite",
+    }
 
 
 def get_api_key() -> str:
-    """Renvoie la clé Gemini, ou une chaîne vide si elle est absente.
+    """Renvoie une clé Gemini utilisable (Vertex AI d'abord), ou une chaîne vide."""
+    vertex = get_vertex_config()
+    return vertex["api_key"] if vertex else _setting("GEMINI_API_KEY")
 
-    Ordre de recherche : variable d'environnement (ou ``.env``), puis
-    ``st.secrets``. Ne lève jamais d'exception : l'absence de fichier
-    ``secrets.toml`` est le cas normal en local.
+
+class VertexGemini:
+    """Gemini sur Vertex AI en mode express (clé d'API, sans compte de service).
+
+    Génération par le SDK ``google-genai`` ; embeddings par l'endpoint
+    ``:predict`` du projet, que le mode express du SDK ne sert pas (404).
     """
-    key = os.getenv("GEMINI_API_KEY", "")
-    if key:
-        return key
-    try:
-        import streamlit as st
 
-        return str(st.secrets.get("GEMINI_API_KEY", "") or "")
-    except Exception:
-        return ""
+    EMBED_BATCH = 100
+
+    def __init__(self, config: dict[str, str]) -> None:
+        from google import genai
+
+        self._config = config
+        self.model = config["model"]
+        self._client = genai.Client(vertexai=True, api_key=config["api_key"])
+
+    def _generation_config(self, system: str | None, temperature: float, max_tokens: int):
+        from google.genai import types
+
+        # La réflexion de Gemini compte dans max_output_tokens : on la coupe sur Flash-Lite.
+        thinking = types.ThinkingConfig(thinking_budget=0) if "lite" in self.model else None
+        return types.GenerateContentConfig(
+            system_instruction=system,
+            temperature=temperature,
+            max_output_tokens=max_tokens,
+            thinking_config=thinking,
+        )
+
+    @staticmethod
+    def _contents(prompt: str, history: list[dict] | None) -> list[dict]:
+        contents = [
+            {"role": msg["role"], "parts": [{"text": msg["text"]}]} for msg in history or []
+        ]
+        contents.append({"role": "user", "parts": [{"text": prompt}]})
+        return contents
+
+    def generate(self, prompt, *, system=None, history=None, temperature=0.7, max_tokens=1024) -> str:
+        response = self._client.models.generate_content(
+            model=self.model,
+            contents=self._contents(prompt, history),
+            config=self._generation_config(system, temperature, max_tokens),
+        )
+        return response.text or ""
+
+    def stream(self, prompt, *, system=None, history=None, temperature=0.7, max_tokens=1024):
+        for chunk in self._client.models.generate_content_stream(
+            model=self.model,
+            contents=self._contents(prompt, history),
+            config=self._generation_config(system, temperature, max_tokens),
+        ):
+            if chunk.text:
+                yield chunk.text
+
+    def embed(self, texts: list[str]) -> list[list[float]]:
+        import json
+        import urllib.request
+
+        cfg = self._config
+        host = "aiplatform.googleapis.com"
+        if cfg["location"] != "global":
+            host = f"{cfg['location']}-{host}"
+        url = (
+            f"https://{host}/v1/projects/{cfg['project']}/locations/{cfg['location']}"
+            "/publishers/google/models/gemini-embedding-001:predict"
+        )
+        vectors: list[list[float]] = []
+        for start in range(0, len(texts), self.EMBED_BATCH):
+            batch = texts[start:start + self.EMBED_BATCH]
+            request = urllib.request.Request(
+                url,
+                data=json.dumps({"instances": [{"content": t} for t in batch]}).encode(),
+                headers={"x-goog-api-key": cfg["api_key"], "Content-Type": "application/json"},
+            )
+            with urllib.request.urlopen(request, timeout=60) as response:
+                payload = json.load(response)
+            vectors.extend(p["embeddings"]["values"] for p in payload["predictions"])
+        return vectors
+
+
+class StudioGemini:
+    """Gemini par AI Studio (``GEMINI_API_KEY``), avec le SDK ``google-generativeai``."""
+
+    def __init__(self, api_key: str, model: str = "gemini-2.5-flash") -> None:
+        import google.generativeai as genai
+
+        genai.configure(api_key=api_key)
+        self._genai = genai
+        self.model = model
+
+    def _model(self, system, temperature, max_tokens):
+        return self._genai.GenerativeModel(
+            model_name=f"models/{self.model}",
+            system_instruction=system,
+            generation_config={"temperature": temperature, "max_output_tokens": max_tokens},
+        )
+
+    @staticmethod
+    def _history(history):
+        return [{"role": msg["role"], "parts": [msg["text"]]} for msg in history or []]
+
+    def generate(self, prompt, *, system=None, history=None, temperature=0.7, max_tokens=1024) -> str:
+        chat = self._model(system, temperature, max_tokens).start_chat(history=self._history(history))
+        return chat.send_message(prompt).text or ""
+
+    def stream(self, prompt, *, system=None, history=None, temperature=0.7, max_tokens=1024):
+        chat = self._model(system, temperature, max_tokens).start_chat(history=self._history(history))
+        for chunk in chat.send_message(prompt, stream=True):
+            if chunk.text:
+                yield chunk.text
+
+    def embed(self, texts: list[str]) -> list[list[float]]:
+        result = self._genai.embed_content(model="models/gemini-embedding-001", content=texts)
+        emb = result["embedding"]
+        return [emb] if isinstance(emb[0], (int, float)) else emb
+
+
+def make_gemini_client(api_key: str | None = None):
+    """Client Gemini : Vertex AI si configuré, sinon AI Studio ; lève MissingAPIKeyError sinon."""
+    vertex = get_vertex_config()
+    if vertex and (api_key is None or api_key == vertex["api_key"]):
+        return VertexGemini(vertex)
+    key = api_key or _setting("GEMINI_API_KEY")
+    if not key:
+        raise MissingAPIKeyError(
+            "Aucune clé Gemini. Définissez VERTEX_API_KEY et VERTEX_PROJECT (ou GEMINI_API_KEY) "
+            "dans .env ou dans les secrets Streamlit Cloud."
+        )
+    return StudioGemini(key)
 
 
 # -- Quota d'appels Gemini (démo publique avec clé côté serveur) --
@@ -480,16 +634,8 @@ class SolitaireAssistant:
     mode = "gemini"
 
     def __init__(self, api_key: str | None = None) -> None:
-        self._api_key = api_key or get_api_key()
-        if not self._api_key:
-            raise MissingAPIKeyError(
-                "GEMINI_API_KEY manquant. Définissez-le dans .env ou dans les secrets Streamlit Cloud."
-            )
-
-        # Import et configuration du SDK (ici, pas au niveau module pour éviter les conflits)
-        import google.generativeai as genai
-        genai.configure(api_key=self._api_key)
-        self._genai = genai
+        # Import du SDK dans make_gemini_client (pas au niveau module, pour éviter les conflits)
+        self._gemini = make_gemini_client(api_key)
 
         self._collection = self._init_collection()
         self.knowledge_count = self._collection.count()
@@ -514,16 +660,7 @@ class SolitaireAssistant:
 
     def _embed(self, texts: list[str]) -> list[list[float]]:
         """Génère les embeddings via gemini-embedding-001."""
-        result = self._genai.embed_content(
-            model="models/gemini-embedding-001",
-            content=texts,
-        )
-        # Quand content est une liste, embedding est une liste de vecteurs
-        emb = result["embedding"]
-        if isinstance(emb[0], (int, float)):
-            # Cas d'un seul texte → envelopper
-            return [emb]
-        return emb
+        return self._gemini.embed(texts)
 
     def _populate_collection(self, collection) -> None:
         """Embeds tous les chunks et les ajoute à ChromaDB."""
@@ -585,28 +722,13 @@ class SolitaireAssistant:
         parts.append(f"QUESTION: {question}")
         return "\n".join(parts)
 
-    def _get_model(self):
-        """Retourne le modèle Gemini configuré avec le prompt système."""
-        return self._genai.GenerativeModel(
-            model_name="models/gemini-2.5-flash",
-            system_instruction=SYSTEM_PROMPT,
-            generation_config={
-                "temperature": 0.7,
-                "max_output_tokens": 1024,
-            },
-        )
-
-    def _history_to_parts(
-        self, history: list[dict] | None
-    ) -> list[dict]:
-        """Convertit l'historique en format Contents pour le SDK."""
-        if not history:
-            return []
-        contents = []
-        for msg in history[-6:]:  # 3 derniers échanges
-            role = "user" if msg["role"] == "user" else "model"
-            contents.append({"role": role, "parts": [msg["content"]]})
-        return contents
+    @staticmethod
+    def _history(history: list[dict] | None) -> list[dict]:
+        """Trois derniers échanges, au format {role: user|model, text}."""
+        return [
+            {"role": "user" if msg["role"] == "user" else "model", "text": msg["content"]}
+            for msg in (history or [])[-6:]
+        ]
 
     def ask(
         self,
@@ -618,13 +740,9 @@ class SolitaireAssistant:
         """Répond à une question via RAG + Gemini. Retourne la réponse complète."""
         passages = self.retrieve(question, n_results=n_passages)
         prompt = self._build_prompt(question, passages, context)
-
-        model = self._get_model()
-        history_parts = self._history_to_parts(conversation_history)
-
-        chat = model.start_chat(history=history_parts)
-        response = chat.send_message(prompt)
-        return response.text or ""
+        return self._gemini.generate(
+            prompt, system=SYSTEM_PROMPT, history=self._history(conversation_history)
+        )
 
     def stream_ask(
         self,
@@ -636,14 +754,9 @@ class SolitaireAssistant:
         """Répond en streaming. Retourne un itérateur de chunks de texte."""
         passages = self.retrieve(question, n_results=n_passages)
         prompt = self._build_prompt(question, passages, context)
-
-        model = self._get_model()
-        history_parts = self._history_to_parts(conversation_history)
-
-        chat = model.start_chat(history=history_parts)
-        for chunk in chat.send_message(prompt, stream=True):
-            if chunk.text:
-                yield chunk.text
+        yield from self._gemini.stream(
+            prompt, system=SYSTEM_PROMPT, history=self._history(conversation_history)
+        )
 
 
 # -- Mode hors ligne (sans clé API) --

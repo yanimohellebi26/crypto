@@ -262,13 +262,14 @@ def _render_ai_interpretation(metrics: dict) -> None:
     """Interprétation des résultats statistiques par l'IA Gemini."""
     st.markdown("##### Interprétation par l'IA (Cryptanalyste)")
 
-    from ai.assistant import acquire_gemini_call, get_api_key
+    from ai.assistant import acquire_gemini_call, get_api_key, make_gemini_client
 
     api_key = get_api_key()
     if not api_key:
         st.info(
-            "Interprétation par Gemini indisponible : aucune clé `GEMINI_API_KEY` n'est configurée "
-            "(`.env` ou secrets Streamlit). Les métriques ci-dessus restent calculées localement."
+            "Interprétation par Gemini indisponible : aucune clé n'est configurée (`VERTEX_API_KEY` "
+            "et `VERTEX_PROJECT`, ou `GEMINI_API_KEY`, dans `.env` ou les secrets Streamlit). "
+            "Les métriques ci-dessus restent calculées localement."
         )
 
     clicked = st.button(
@@ -282,10 +283,7 @@ def _render_ai_interpretation(metrics: dict) -> None:
     if clicked and not refusal:
         with st.spinner("Analyse cryptographique par Gemini en cours..."):
             try:
-                import google.generativeai as genai
-
-                genai.configure(api_key=api_key)
-                model = genai.GenerativeModel("models/gemini-2.5-pro")
+                gemini = make_gemini_client(api_key)
 
                 prompt = f"""Tu es un cryptanalyste mathématicien expert.
 On te fournit les résultats statistiques suivants issus de l'analyse d'un flux de clés généré par l'algorithme Solitaire (sur un alphabet de 26 lettres) :
@@ -303,8 +301,9 @@ Agis comme un mathématicien qui observe ces résultats cryptographiques.
 Rédige une réponse incisive (max 3-4 paragraphes). Utilise le markdown pour mettre en valeur les points clés (gras, listes).
 IMPORTANT : N'utilise AUCUN emoji dans ta réponse. Rédige en prose académique sobre.
 """
-                response = model.generate_content(prompt)
-                st.session_state["ai_interpretation_text"] = response.text
+                st.session_state["ai_interpretation_text"] = gemini.generate(
+                    prompt, temperature=0.4, max_tokens=1500
+                )
             except Exception as e:
                 st.error(f"Erreur lors de l'appel à l'API Gemini : {e}")
 

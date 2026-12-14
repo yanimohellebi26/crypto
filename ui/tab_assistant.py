@@ -1,6 +1,6 @@
 """Onglet Assistant IA : chat RAG (ChromaDB + Gemini) sur le Solitaire.
 
-Sans clé GEMINI_API_KEY (ou si Gemini est injoignable), l'onglet bascule en
+Sans clé Gemini (ou si Gemini est injoignable), l'onglet bascule en
 mode hors ligne : recherche lexicale dans la même base de connaissances.
 """
 
@@ -88,7 +88,7 @@ def _render_offline_notice() -> None:
             st.rerun()
     else:
         st.info(
-            "Mode hors ligne : aucune clé `GEMINI_API_KEY` n'est configurée. L'assistant affiche "
+            "Mode hors ligne : aucune clé Gemini n'est configurée. L'assistant affiche "
             "les passages les plus pertinents de la base de connaissances, sans génération. "
             "Pour le mode RAG complet, copiez `.env.example` en `.env` et renseignez la clé."
         )
