@@ -31,8 +31,10 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # 3.11 : version de Streamlit Community Cloud (runtime.txt)
-        python-version: ["3.11", "3.13"]
+        # 3.11 : version déclarée dans runtime.txt ;
+        # 3.14 : version de l'app déployée sur Streamlit Community Cloud
+        # (réglage de l'app, lu le 2026-12-15 sur /api/v2/app/disambiguate).
+        python-version: ["3.11", "3.13", "3.14"]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5

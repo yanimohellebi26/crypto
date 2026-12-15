@@ -85,7 +85,8 @@ pytest --cov=core --cov=ai      # avec couverture
 ruff check .                    # lint (règles dans ruff.toml)
 ```
 
-La CI GitHub Actions (`.github/workflows/ci.yml`) lance le lint et les tests sous Python 3.11 et 3.13.
+La CI GitHub Actions (`.github/workflows/ci.yml`) lance le lint et les tests sous Python 3.11, 3.13 et 3.14 (la version
+de la démo sur Streamlit Community Cloud).
 
 La suite vérifie notamment les vecteurs de test officiels de Schneier, les cas limites des
 cinq opérations, l'aller-retour chiffrement/déchiffrement et le fonctionnement de
