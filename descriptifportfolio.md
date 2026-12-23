@@ -14,7 +14,7 @@ Cryptography course project combining classical cipher implementation with moder
 - **Backend**: Python
 - **AI/ML**: Google Gemini through Vertex AI or AI Studio (`gemini-3.5-flash-lite` by default on Vertex AI, `gemini-2.5-flash` with an AI Studio key, `gemini-embedding-001` for embeddings, `gemini-2.5-flash-image` for card artwork), ChromaDB
 - **Analysis**: Plotly, NumPy, SciPy, pandas
-- **Testing**: pytest (174 tests), ruff, GitHub Actions CI (Python 3.11, 3.13, 3.14)
+- **Testing**: pytest (179 tests), Node test runner for the web demo, ruff, GitHub Actions CI (Python 3.11, 3.13, 3.14)
 - **Visualization**: Pillow (card rendering)
 
 ## Key Features
