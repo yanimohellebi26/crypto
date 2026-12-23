@@ -169,6 +169,10 @@ def render_sidebar() -> AppConfig:
             st.session_state["card_theme"] = card_theme
             st.session_state["applied_ui_theme"] = ui_theme
             st.session_state["ui_theme"] = ui_theme
+            # Le CSS du thème est injecté avant la barre latérale : on relance le script.
+            st.session_state["config_just_applied"] = True
+            st.rerun()
+        if st.session_state.pop("config_just_applied", False):
             st.success("Configuration appliquée.")
 
         applied_theme = st.session_state["applied_card_theme"]
@@ -181,10 +185,9 @@ def render_sidebar() -> AppConfig:
             )
 
         st.divider()
-        footer_color = "#3a4050" if st.session_state.get("ui_theme", "light") == "dark" else "#000000"
         st.markdown(
-            f'<div style="font-size:10px;color:{footer_color};font-family:\'JetBrains Mono\',monospace;'
-            f'letter-spacing:0.06em;padding-top:10px;">'
+            '<div style="font-size:10px;color:var(--muted);font-family:\'JetBrains Mono\',monospace;'
+            'letter-spacing:0.06em;padding-top:10px;">'
             "SOLITAIRE &bull; Bruce Schneier (1999)<br>"
             "Python &bull; Streamlit &bull; ChromaDB</div>",
             unsafe_allow_html=True,

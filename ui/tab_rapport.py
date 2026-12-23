@@ -22,7 +22,7 @@ _CSS = """
   --rp-ink:      #1a1a1a;
   --rp-ink2:     #2a2a2a;
   --rp-mute:     #555555;
-  --rp-faint:    #888888;
+  --rp-faint:    #666259;
   --rp-rule:     #d8d3c5;
   --rp-rule-s:   #bab3a0;
   --rp-accent:   #8a1538;
@@ -171,7 +171,7 @@ _CSS = """
 .rp-prose em { color: var(--rp-ink2); }
 .rp-prose code {
   font-family: var(--rp-mono); font-size: 0.88em;
-  background: #000000; color: #ffffff; padding: 1px 6px; border-radius: 2px;
+  background: var(--code-bg); color: var(--rp-ink); padding: 1px 6px; border-radius: 2px;
 }
 .rp-prose ul { padding-left: 20px; }
 .rp-prose li { margin-bottom: 6px; }
@@ -211,9 +211,9 @@ _CSS = """
 /* ── Mono box ── */
 .rp-mono {
   font-family: var(--rp-mono); font-size: 13px; line-height: 1.65;
-  padding: 14px 16px; background: #000000;
+  padding: 14px 16px; background: var(--code-bg);
   border: 1px solid var(--rp-rule); border-radius: 2px;
-  white-space: pre-wrap; word-break: break-all; color: #ffffff;
+  white-space: pre-wrap; word-break: break-all; color: var(--rp-ink);
   margin: 12px 0;
 }
 
@@ -257,13 +257,13 @@ _CSS = """
   font-family:var(--rp-sans); flex-shrink:0;
   box-shadow:0 1px 0 rgba(0,0,0,0.04);
 }
-.rp-card .rank { font-size:13px; font-weight:600; line-height:1; color:var(--rp-ink); }
-.rp-card .suit { font-size:11px; line-height:1; margin-top:1px; }
+.rp-card .rank { font-size:13px; font-weight:600; line-height:1; color:#1a1a1a; }
+.rp-card .suit { font-size:11px; line-height:1; margin-top:1px; color:#1a1a1a; }
 .rp-card .csuit {
   position:absolute; top:50%; left:50%;
-  transform:translate(-50%,-45%); font-size:20px; opacity:0.45;
+  transform:translate(-50%,-45%); font-size:20px; color:#6b6b6b;
 }
-.rp-card.red .rank, .rp-card.red .suit, .rp-card.red .csuit { color:var(--rp-accent); }
+.rp-card.red .rank, .rp-card.red .suit, .rp-card.red .csuit { color:#8a1538; }
 .rp-card.joker { background:linear-gradient(135deg,#fff 0%,#faf4e5 100%); }
 
 /* ── Schneier tests table ── */
@@ -275,6 +275,29 @@ _CSS = """
 .sp-24, .rp .sp-24 { height:24px; }
 .sp-32, .rp .sp-32 { height:32px; }
 .sp-48, .rp .sp-48 { height:48px; }
+</style>
+"""
+
+# Thème sombre : mêmes rôles, valeurs lisibles sur le fond de l'application
+_CSS_DARK = """
+<style>
+:root {
+  --rp-bg:       #1a1d23;
+  --rp-card:     #21252e;
+  --rp-sunken:   #282d37;
+  --rp-ink:      #e4e7ed;
+  --rp-ink2:     #d3d8e1;
+  --rp-mute:     #a3abba;
+  --rp-faint:    #a3abba;
+  --rp-rule:     #3a4050;
+  --rp-rule-s:   #4a5266;
+  --rp-accent:   #e0a840;
+  --rp-navy:     #8fb0d0;
+  --rp-gold:     #e0a840;
+  --rp-ok:       #88bb9a;
+  --rp-warn:     #e0a840;
+  --rp-err:      #e58f86;
+}
 </style>
 """
 
@@ -497,7 +520,7 @@ def _render_s2() -> None:
                 f'<div style="font-family:var(--rp-sans);font-size:12px;font-weight:600;'
                 f'color:{op_colors[i]};margin-bottom:6px;">{title}</div>'
                 f'<div style="font-family:var(--rp-sans);font-size:12.5px;line-height:1.5;'
-                f'color:var(--rp-ink2);">{desc}</div>'
+                f'color:#2a2a2a;">{desc}</div>'
                 f'</div>',
                 unsafe_allow_html=True,
             )
@@ -1137,7 +1160,8 @@ def _render_s10() -> None:
 
 def render() -> None:
     """Affiche le rapport complet style éditorial académique."""
-    st.markdown(_CSS, unsafe_allow_html=True)
+    dark = st.session_state.get("ui_theme", "light") == "dark"
+    st.markdown(_CSS + (_CSS_DARK if dark else ""), unsafe_allow_html=True)
 
     # ── Download bar ──
     raw = _load_raw()

@@ -320,7 +320,7 @@ def render_deck_chips(
             suit_sym = name[-1] if name not in ("JA", "JB") else ""
             bg = "#1e293b"
             tc = SUIT_COLORS.get(suit_sym, "#94a3b8")
-            border = "1px solid #334155"
+            border = "1px solid var(--border)"
 
         chips.append(
             f'<div title="{name} — pos {pos + 1}" '
@@ -335,18 +335,18 @@ def render_deck_chips(
 
     seen = set(h.values())
     legend_items = [
-        f'<span style="margin-right:10px;font-size:11px;color:#94a3b8;">'
+        f'<span style="margin-right:10px;font-size:11px;color:var(--muted);">'
         f'{icon} {label}</span>'
         for cls, (icon, label) in HIGHLIGHT_LABELS.items() if cls in seen
     ]
     legend = (
-        f'<div style="margin-top:6px;padding-top:4px;border-top:1px solid #334155;">'
+        f'<div style="margin-top:6px;padding-top:4px;border-top:1px solid var(--border);">'
         f'{"".join(legend_items)}</div>'
     ) if legend_items else ""
 
     return (
-        f'<div style="background:#0f172a;padding:8px;border-radius:8px;'
-        f'border:1px solid #334155;overflow-x:auto;">'
+        f'<div style="background:var(--bg-surface);padding:8px;border-radius:8px;'
+        f'border:1px solid var(--border);overflow-x:auto;">'
         f'<div style="white-space:nowrap;">{"".join(chips)}</div>'
         f'{legend}'
         f'</div>'
@@ -378,10 +378,10 @@ def render_deck_grid(
             src = card_img_src(card, width=card_width, theme=theme)
             hl = h.get(card, "")
             bc = HIGHLIGHT_COLORS.get(hl, "transparent")
-            border = f"3px solid {bc}" if hl else "2px solid #0f172a"
+            border = f"3px solid {bc}" if hl else "2px solid transparent"
             glow = "box-shadow:0 2px 8px rgba(0,0,0,0.4);" if hl else ""
             name = card_short_name(card)
-            pos_color = bc if hl else "#334155"
+            pos_color = bc if hl else "var(--muted)"
 
             cells.append(
                 f'<td style="padding:3px;text-align:center;vertical-align:top;">'
@@ -399,20 +399,20 @@ def render_deck_grid(
 
     seen = set(h.values())
     legend_items = [
-        f'<span style="display:inline-block;margin:3px 8px;font-size:11px;color:#e2e8f0;">'
+        f'<span style="display:inline-block;margin:3px 8px;font-size:11px;color:var(--text);">'
         f'<span style="display:inline-block;width:12px;height:12px;border-radius:2px;'
         f'background:{HIGHLIGHT_COLORS[cls]};margin-right:4px;vertical-align:middle;"></span>'
         f'{label}</span>'
         for cls, (icon, label) in HIGHLIGHT_LABELS.items() if cls in seen
     ]
     legend = (
-        f'<div style="margin-top:8px;padding-top:6px;border-top:1px solid #334155;'
+        f'<div style="margin-top:8px;padding-top:6px;border-top:1px solid var(--border);'
         f'text-align:center;">{"".join(legend_items)}</div>'
     ) if legend_items else ""
 
     return (
-        f'<div style="background:#0f172a;padding:10px;border-radius:10px;'
-        f'border:1px solid #334155;">'
+        f'<div style="background:var(--bg-surface);padding:10px;border-radius:10px;'
+        f'border:1px solid var(--border);">'
         f'<table style="border-collapse:collapse;margin:0 auto;">'
         f'{"".join(rows_html)}'
         f'</table>'
@@ -449,7 +449,7 @@ def render_card_images(
         f'<img src="{src}" '
             f'style="width:{card_width}px;border-radius:6px;display:block;'
             f'box-shadow:0 2px 8px rgba(0,0,0,0.4);border:2px solid {border_color};"/>'
-            f'<div style="font-size:11px;color:#94a3b8;margin-top:4px;">{label}</div>'
+            f'<div style="font-size:11px;color:var(--muted);margin-top:4px;">{label}</div>'
             f'</div>'
         )
 
@@ -457,8 +457,8 @@ def render_card_images(
         return ""
 
     return (
-        f'<div style="background:#0f172a;padding:8px;border-radius:8px;'
-        f'border:1px solid #334155;text-align:center;">'
+        f'<div style="background:var(--bg-surface);padding:8px;border-radius:8px;'
+        f'border:1px solid var(--border);text-align:center;">'
         f'{"".join(parts)}'
         f'</div>'
     )
@@ -551,7 +551,7 @@ def render_poker_table(
     # ── Legend ──
     seen = set(h.values())
     legend_items = [
-        f'<span style="display:inline-block;margin:2px 8px;font-size:11px;color:#b0c4a8;">'
+        f'<span style="display:inline-block;margin:2px 8px;font-size:11px;color:#dbe7d6;">'
         f'<span style="display:inline-block;width:10px;height:10px;border-radius:50%;'
         f'background:{HIGHLIGHT_COLORS[cls]};margin-right:4px;vertical-align:middle;'
         f'box-shadow:0 0 6px {HIGHLIGHT_COLORS[cls]};"></span>'
@@ -677,8 +677,8 @@ body{{background:transparent;overflow:hidden;font-family:'Segoe UI',system-ui,sa
   border-radius:50%/28%;
   padding:10px;
   box-shadow:
-    0 25px 80px rgba(0,0,0,0.8),
-    0 10px 30px rgba(0,0,0,0.5),
+    0 12px 32px rgba(0,0,0,0.3),
+    0 4px 12px rgba(0,0,0,0.25),
     inset 0 2px 4px rgba(255,255,255,0.06);
   position:relative;
 }}
@@ -815,7 +815,7 @@ body{{background:transparent;overflow:hidden;font-family:'Segoe UI',system-ui,sa
 .shoe-card:nth-child(3){{margin-left:-18px;transform:translateY(-2px);}}
 .shoe-label{{
   font-family:'JetBrains Mono',monospace;font-size:10px;
-  color:#6b8a70;margin-left:6px;white-space:nowrap;
+  color:#c6d6c6;margin-left:6px;white-space:nowrap;
 }}
 
 </style></head><body>
@@ -826,7 +826,7 @@ body{{background:transparent;overflow:hidden;font-family:'Segoe UI',system-ui,sa
 
         <div class="op-banner">
           <span class="op-badge" style="background:{op_color};color:#000;border-color:{op_color};">{op_display}</span>
-          <span class="op-text" style="color:{op_color};">{op_name}</span>
+          <span class="op-text" style="color:#f1f5ee;">{op_name}</span>
         </div>
 
         <div class="card-zone" id="cardZone">

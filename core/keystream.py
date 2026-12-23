@@ -14,17 +14,14 @@ from core.solitaire import (
     move_joker_b,
     triple_cut,
 )
+from core.text import normalize_text
 
 
 def key_deck(passphrase: str) -> tuple[int, ...]:
     """Initialise le paquet à partir d'un mot de passe (Schneier méthode #3)."""
     deck = create_deck()
-    passphrase = passphrase.upper()
 
-    for char in passphrase:
-        if not char.isalpha():
-            continue
-
+    for char in normalize_text(passphrase):
         deck = move_joker_a(deck)
         deck = move_joker_b(deck)
         deck = triple_cut(deck)

@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Solitaire, le chiffre de Schneier carte par carte</title>
+<meta name="description" content="Chiffrez un message avec un jeu de 54 cartes et suivez les cinq opérations du chiffre Solitaire (Pontifex) de Bruce Schneier, dans le navigateur.">
+<meta name="theme-color" content="#24443a">
+<meta property="og:title" content="Solitaire, le chiffre de Schneier carte par carte">
+<meta property="og:description" content="Un message, une phrase clé, 54 cartes : les cinq opérations du chiffre Solitaire, animées dans le navigateur.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://solitaire-pontifex.vercel.app/">
+<meta property="og:image" content="https://solitaire-pontifex.vercel.app/partage.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="icone.svg" type="image/svg+xml">
+<link rel="preload" href="fonts/b612-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css">
+<script type="module" src="app.js"></script>
+</head>
+<body>
+<header class="tete">
+  <div>
+    <h1 data-t="titre">Solitaire, un chiffre dans un jeu de cartes</h1>
+    <p data-t="intro">Bruce Schneier l'a conçu pour Cryptonomicon, le roman de Neal Stephenson paru en 1999. Les deux correspondants rangent leur paquet dans le même ordre, puis chaque lettre le mélange un peu plus.</p>
+  </div>
+  <nav aria-label="Liens">
+    <a href="https://github.com/yanimohellebi26/crypto" data-t="code">Code source</a>
+    <button type="button" id="langue" lang="en">English</button>
+  </nav>
+</header>
+
+<main>
+  <form id="saisie" autocomplete="off">
+    <fieldset class="sens">
+      <legend data-t="sens">Sens</legend>
+      <label><input type="radio" name="sens" value="1" checked><span data-t="chiffrer">Chiffrer</span></label><label><input type="radio" name="sens" value="-1"><span data-t="dechiffrer">Déchiffrer</span></label>
+    </fieldset>
+    <label class="champ message"><span id="nom-message">Message</span>
+      <input id="message" type="text" maxlength="200" spellcheck="false" autocapitalize="characters" value="Rendez-vous à minuit"></label>
+    <label class="champ"><span data-t="cle">Phrase clé</span>
+      <input id="cle" type="text" maxlength="60" spellcheck="false" autocapitalize="characters" value="Cryptonomicon"></label>
+  </form>
+
+  <section class="table" aria-label="Paquet de cartes">
+    <svg id="ruban" role="img" aria-label=""></svg>
+    <div class="commandes">
+      <button type="submit" form="saisie" id="tout" class="principal"></button>
+      <button type="button" id="lecture"></button>
+      <button type="button" id="avant" data-t="avant">Opération précédente</button>
+      <button type="button" id="apres" data-t="apres">Opération suivante</button>
+      <button type="button" id="debut" data-t="debut">Revenir au début</button>
+    </div>
+    <ol id="operations"></ol>
+    <p id="phrase" aria-live="polite"></p>
+  </section>
+
+  <section class="feuille" aria-labelledby="nom-feuille">
+    <h2 id="nom-feuille" data-t="feuille">La feuille du chiffreur</h2>
+    <div id="grille"></div>
+    <div class="resultat">
+      <output id="sortie" for="message cle"></output>
+      <button type="button" id="copier"></button>
+      <button type="button" id="inverser"></button>
+    </div>
+  </section>
+
+  <section class="mise-en-garde" aria-labelledby="nom-garde">
+    <div>
+      <h2 id="nom-garde" data-t="garde">Ne lui confiez pas de vrais secrets</h2>
+      <p data-t="garde1">En 1999, Paul Crowley a montré que le flux se répète trop souvent : deux valeurs voisines sont égales environ 1 fois sur 22,5, contre 1 sur 26 pour un tirage au hasard. Cet écart distingue le flux d'un vrai hasard et laisse filtrer un peu d'information sur les longs messages.</p>
+      <p data-t="garde2">Autre règle, valable pour tout chiffre de ce genre : un paquet déjà utilisé ne ressert jamais pour un second message. Pour protéger des données, prenez un outil moderne et relu, comme age ou Signal.</p>
+    </div>
+    <div class="mesure">
+      <h3 data-t="mesure">Mesurer le biais ici</h3>
+      <p data-t="mesure1">La page tire 200 000 valeurs du flux avec votre phrase clé et compte les répétitions.</p>
+      <button type="button" id="mesurer" data-t="mesurer">Compter les répétitions</button>
+      <p id="bilan" aria-live="polite"></p>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <p data-h="pied"></p>
+</footer>
+</body>
+</html>

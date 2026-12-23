@@ -27,13 +27,13 @@ def _render_deck_section(config: AppConfig, key_suffix: str = "") -> None:
 
     if config.initial_deck is not None:
         mode_label = "Clé : paquet aléatoire"
-        mode_color = "#e0a840"
+        mode_color = "var(--c-accent)"
     elif config.passphrase:
         mode_label = "Clé : phrase de passe"
-        mode_color = "#5a9a6a"
+        mode_color = "var(--c-plain)"
     else:
         mode_label = "Clé : paquet standard (ordre Bridge, 1 à 54)"
-        mode_color = "#64748b"
+        mode_color = "var(--muted)"
 
     col1, col2 = st.columns([5, 1])
     with col1:
@@ -182,24 +182,24 @@ def _render_letter_table(
 
     rows = "".join(
         f"<tr>"
-        f'<td style="color:#64748b">{i + 1}</td>'
-        f'<td style="color:#5a9a6a;font-weight:bold">{normalized[i]}</td>'
-        f'<td style="color:#94a3b8">{plain_nums[i]}</td>'
-        f'<td style="color:#7a72a8">{ks[i]}</td>'
-        f'<td style="color:#94a3b8">{cipher_nums[i]}</td>'
-        f'<td style="color:#b85040;font-weight:bold">{cipher_text[i]}</td>'
+        f'<td style="color:var(--muted)">{i + 1}</td>'
+        f'<td style="color:var(--c-plain);font-weight:bold">{normalized[i]}</td>'
+        f'<td style="color:var(--muted)">{plain_nums[i]}</td>'
+        f'<td style="color:var(--c-key)">{ks[i]}</td>'
+        f'<td style="color:var(--muted)">{cipher_nums[i]}</td>'
+        f'<td style="color:var(--c-cipher);font-weight:bold">{cipher_text[i]}</td>'
         f"</tr>"
         for i in range(len(normalized))
     )
     table_html = (
         '<table class="letter-table">'
         "<thead><tr>"
-        '<th style="color:#64748b">#</th>'
-        '<th style="color:#5a9a6a">Clair</th>'
-        '<th style="color:#94a3b8">Valeur</th>'
-        '<th style="color:#7a72a8">Flux</th>'
-        '<th style="color:#94a3b8">Somme</th>'
-        '<th style="color:#b85040">Chiffré</th>'
+        '<th style="color:var(--muted)">#</th>'
+        '<th style="color:var(--c-plain)">Clair</th>'
+        '<th style="color:var(--muted)">Valeur</th>'
+        '<th style="color:var(--c-key)">Flux</th>'
+        '<th style="color:var(--muted)">Somme</th>'
+        '<th style="color:var(--c-cipher)">Chiffré</th>'
         "</tr></thead>"
         f"<tbody>{rows}</tbody>"
         "</table>"

@@ -5,7 +5,7 @@ from __future__ import annotations
 
 def get_main_css(theme: str = "dark") -> str:
     """Retourne le CSS complet (avec balises <style>) selon le thème choisi."""
-    return LIGHT_CSS if theme == "light" else MAIN_CSS
+    return (LIGHT_CSS if theme == "light" else MAIN_CSS) + COMMON_CSS
 
 
 
@@ -27,8 +27,19 @@ MAIN_CSS = """
   --red:        #c85a4f;
   --red-hi:     #d87068;
   --text:       #e4e7ed;
-  --muted:      #9098a8;
+  --muted:      #a3abba;
   --faint:      #282d37;
+  /* Couleurs de sens, lisibles (4,5:1) sur --bg-base, --bg-card et --bg-surface */
+  --c-plain:    #88bb9a;
+  --c-key:      #aca4d8;
+  --c-cipher:   #e58f86;
+  --c-blue:     #8fb0d0;
+  --c-accent:   #e0a840;
+  --primary:    #282d37;
+  --on-primary: #e0a840;
+  --field:      #282d37;
+  --control:    #6b7488;
+  --code-bg:    #15181f;
 }
 
 /* Base */
@@ -269,6 +280,9 @@ hr { border-color: var(--border) !important; }
 /* Slider */
 [data-testid="stSlider"] { padding: 4px 0; }
 [data-testid="stSlider"] label { font-family: 'JetBrains Mono', monospace !important; }
+
+/* Tableur interactif : dessiné dans un canevas aux couleurs du thème clair */
+[data-testid="stDataFrame"] { filter: invert(0.88) hue-rotate(180deg); }
 </style>
 """
 
@@ -402,8 +416,8 @@ DEMO_CSS = """
 
 /* Info bubble */
 .demo-bubble {
-    background: linear-gradient(135deg, #1e2530 0%, #181c24 100%);
-    border: 1px solid #3a4050;
+    background: var(--bg-card);
+    border: 1px solid var(--border);
     border-radius: 10px;
     border-bottom-left-radius: 4px;
     padding: 16px 20px;
@@ -416,7 +430,7 @@ DEMO_CSS = """
     bottom: -8px; left: 16px;
     border-left: 8px solid transparent;
     border-right: 8px solid transparent;
-    border-top: 8px solid #3a4050;
+    border-top: 8px solid var(--border);
 }
 .demo-bubble-title {
     font-family: 'JetBrains Mono', monospace;
@@ -424,27 +438,26 @@ DEMO_CSS = """
     letter-spacing: 0.04em; margin-bottom: 6px;
 }
 .demo-bubble-text {
-    color: #e4e7ed;
+    color: var(--text);
     font-family: 'JetBrains Mono', monospace;
     font-size: 0.82em; line-height: 1.5;
 }
 .demo-bubble-tip {
-    color: #9098a8;
+    color: var(--muted);
     font-family: 'JetBrains Mono', monospace;
     font-size: 0.72em; font-style: italic;
     margin-top: 6px; padding-top: 6px;
-    border-top: 1px solid #282d37;
+    border-top: 1px solid var(--border);
 }
 
 /* Scoreboard */
 .demo-scoreboard {
-    background: radial-gradient(ellipse at center, #1a2e20 0%, #0f1f15 100%);
-    border: 1px solid #e0a840;
+    background: var(--bg-card);
+    border: 1px solid var(--c-accent);
     border-radius: 12px;
     padding: 20px;
     text-align: center;
     margin: 10px 0;
-    box-shadow: 0 4px 16px rgba(0,0,0,0.3);
 }
 
 /* Cipher tracker */
@@ -459,21 +472,21 @@ DEMO_CSS = """
 .demo-cipher-done {
     background: rgba(224,168,64,0.1);
     border: 1px solid rgba(224,168,64,0.3);
-    color: #e0a840;
+    color: var(--c-accent);
 }
 .demo-cipher-current {
     background: rgba(224,168,64,0.15);
-    border: 2px solid #e0a840;
-    color: #eabb55;
+    border: 2px solid var(--c-accent);
+    color: var(--c-accent);
 }
 .demo-cipher-pending {
     background: rgba(144,152,168,0.1);
-    border: 1px solid #3a4050;
-    color: #484f58;
+    border: 1px solid var(--border);
+    color: var(--muted);
 }
 .demo-progress-label {
     font-family: 'JetBrains Mono', monospace;
-    font-size: 0.7em; color: #9098a8;
+    font-size: 0.7em; color: var(--muted);
     letter-spacing: 0.1em; text-transform: uppercase;
     text-align: center; margin: 4px 0;
 }
@@ -500,8 +513,19 @@ LIGHT_CSS = """
   --red:        #c0392b;
   --red-hi:     #a93226;
   --text:       #000000;
-  --muted:      #000000;
+  --muted:      #55514a;
   --faint:      #f2efe7;
+  /* Couleurs de sens, lisibles (4,5:1) sur --bg-base, --bg-card et --bg-surface */
+  --c-plain:    #2a6f3b;
+  --c-key:      #5a4f93;
+  --c-cipher:   #a8322a;
+  --c-blue:     #0a4d68;
+  --c-accent:   #6f5000;
+  --primary:    #8a1538;
+  --on-primary: #ffffff;
+  --field:      #ffffff;
+  --control:    #8f8876;
+  --code-bg:    #f2efe7;
 }
 
 /* ─── Base ─── */
@@ -751,15 +775,12 @@ hr { border-color: var(--border) !important; }
 }
 [data-testid="stMarkdown"] code, [data-testid="stCodeBlock"] code, pre code {
   font-family: 'JetBrains Mono', monospace !important;
-  font-size: 0.86em !important; background: #000000 !important;
-  padding: 1px 6px; border-radius: 2px; color: #ffffff !important;
+  font-size: 0.86em !important; background: var(--code-bg) !important;
+  padding: 1px 6px; border-radius: 2px; color: var(--text) !important;
 }
 [data-testid="stMarkdown"] pre, [data-testid="stCodeBlock"], [data-testid="stCodeBlock"] > div {
-  background: #000000 !important; color: #ffffff !important;
+  background: var(--code-bg) !important; color: var(--text) !important;
   border: 1px solid var(--border); border-radius: 2px; padding: 12px 16px;
-}
-[data-testid="stCodeBlock"] span {
-  color: #ffffff !important;
 }
 
 /* ─── Radio / Slider ─── */
@@ -776,5 +797,107 @@ hr { border-color: var(--border) !important; }
 ::-webkit-scrollbar { width: 3px; height: 3px; }
 ::-webkit-scrollbar-track { background: var(--bg-base); }
 ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 1px; }
+</style>
+"""
+
+
+# Commun aux deux thèmes : composants natifs de Streamlit, dont les couleurs
+# viendraient sinon de .streamlit/config.toml (réglé sur le thème clair).
+
+COMMON_CSS = """
+<style>
+[data-testid="stApp"] { background: var(--bg-base); color: var(--text); }
+[data-testid="stMarkdownContainer"], .katex { color: inherit; }
+.term-title span, .term-title em { font-size: inherit !important; font-family: inherit !important; }
+.term-title { font-size: 2.4rem !important; }
+.term-divider { color: var(--muted) !important; }
+
+/* Boutons. Descendant et non enfant direct : une aide ajoute un conteneur. */
+.stButton button,
+[data-testid="stDownloadButton"] button,
+[data-testid="stFormSubmitButton"] button {
+  background: var(--field) !important;
+  border: 1px solid var(--control) !important;
+  border-radius: 2px !important;
+  color: var(--text) !important;
+}
+.stButton button[kind^="primary"],
+[data-testid="stFormSubmitButton"] button[kind^="primary"] {
+  background: var(--primary) !important;
+  border-color: var(--green) !important;
+  color: var(--on-primary) !important;
+}
+.stButton button:hover,
+[data-testid="stDownloadButton"] button:hover,
+[data-testid="stFormSubmitButton"] button:hover { border-color: var(--text) !important; }
+.stButton button:disabled { color: var(--muted) !important; border-style: dashed !important; }
+.stButton button:focus-visible,
+[data-testid="stDownloadButton"] button:focus-visible,
+[data-testid="stFormSubmitButton"] button:focus-visible {
+  outline: 2px solid var(--green) !important; outline-offset: 2px;
+}
+.stButton button p, .stButton button span,
+[data-testid="stDownloadButton"] button p,
+[data-testid="stFormSubmitButton"] button p { color: inherit !important; }
+
+/* Champs */
+[data-baseweb="input"], [data-baseweb="base-input"], [data-baseweb="textarea"] {
+  background: var(--field) !important;
+  border-color: var(--control) !important;
+}
+.stTextArea textarea, .stTextInput input { border: 0 !important; -webkit-text-fill-color: var(--text); }
+.stTextArea textarea::placeholder, .stTextInput input::placeholder {
+  color: var(--muted) !important; -webkit-text-fill-color: var(--muted); opacity: 1 !important;
+}
+[data-testid="InputInstructions"], [data-testid="InputInstructions"] * { color: var(--muted) !important; }
+[data-testid="stWidgetLabel"] p { color: var(--text) !important; }
+
+/* Choix, curseur, progression */
+[data-baseweb="radio"] > div:first-child { background: var(--control) !important; }
+[data-baseweb="radio"] > div:first-child > div { background: var(--bg-card) !important; }
+[data-baseweb="radio"]:has(input:checked) > div:first-child { background: var(--green) !important; }
+[data-testid="stSliderThumbValue"], [data-testid="stSliderThumbValue"] p { color: var(--c-accent) !important; }
+[data-testid="stSliderTickBar"] p { color: var(--muted) !important; }
+[data-baseweb="tab-highlight"] { background: var(--green) !important; }
+[data-baseweb="tab-border"] { background: var(--border) !important; }
+
+/* Encadrés */
+[data-testid="stAlertContainer"] {
+  background: var(--bg-card) !important;
+  border: 1px solid var(--border) !important;
+  border-left: 3px solid var(--c-blue) !important;
+  color: var(--text) !important;
+}
+[data-testid="stAlertContainer"]:has([data-testid="stAlertContentSuccess"]) { border-left-color: var(--c-plain) !important; }
+[data-testid="stAlertContainer"]:has([data-testid="stAlertContentWarning"]) { border-left-color: var(--c-accent) !important; }
+[data-testid="stAlertContainer"]:has([data-testid="stAlertContentError"]) { border-left-color: var(--c-cipher) !important; }
+[data-testid="stAlertContainer"] p { color: var(--text) !important; }
+[data-testid="stMetricDelta"], [data-testid="stMetricDelta"] * {
+  background: transparent !important; color: var(--muted) !important;
+}
+[data-testid="stMetricDelta"] svg { display: none; }
+[data-testid="stExpander"] details { border-color: var(--border) !important; }
+[data-testid="stExpander"] summary, [data-testid="stExpander"] summary:hover {
+  background: var(--bg-card) !important; color: var(--text) !important;
+}
+[data-testid="stExpander"] summary * { color: inherit !important; }
+[data-testid="stForm"] { border-color: var(--border) !important; }
+[data-testid="stMarkdownContainer"] table, [data-testid="stMarkdownContainer"] th,
+[data-testid="stMarkdownContainer"] td { border-color: var(--border) !important; }
+[data-testid="stCaptionContainer"], [data-testid="stCaptionContainer"] p { color: var(--muted) !important; opacity: 1 !important; }
+.letter-table th { opacity: 1 !important; }
+
+/* Blocs de code */
+[data-testid="stCode"], [data-testid="stCode"] pre, [data-testid="stMarkdownContainer"] code {
+  background: var(--code-bg) !important; color: var(--text) !important;
+}
+[data-testid="stCode"] code { background: transparent !important; color: var(--text) !important; }
+[data-testid="stCode"] .token { color: var(--text) !important; }
+[data-testid="stCode"] .token:is(.keyword, .function, .class-name) { color: var(--c-blue) !important; }
+[data-testid="stCode"] .token.string { color: var(--c-plain) !important; }
+[data-testid="stCode"] .token:is(.number, .boolean, .decorator) { color: var(--c-key) !important; }
+[data-testid="stCode"] .token:is(.comment, .operator, .punctuation) { color: var(--muted) !important; }
+[data-testid="stTooltipIcon"] svg { stroke: var(--muted) !important; }
+[data-testid="stSidebarCollapseButton"] *, [data-testid="stExpandSidebarButton"] * { color: var(--text) !important; }
 </style>
 """
