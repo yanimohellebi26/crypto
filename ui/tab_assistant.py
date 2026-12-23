@@ -28,12 +28,12 @@ def _render_intro() -> None:
     kc = assistant.knowledge_count
     if assistant.mode == "offline":
         kb_info = (
-            f' Base de connaissances : <b style="color:#e0a840">{kc} passages</b> '
+            f' Base de connaissances : <b style="color:var(--c-accent)">{kc} passages</b> '
             f"(recherche lexicale hors ligne)."
         )
     else:
         kb_info = (
-            f' Base vectorielle : <b style="color:#22c55e">{kc} passages</b> '
+            f' Base vectorielle : <b style="color:var(--c-plain)">{kc} passages</b> '
             f"(article Schneier · analyse Crowley · prérequis M1 · fallback)."
         )
     st.markdown(
@@ -143,11 +143,11 @@ def _render_message_history() -> None:
     with st.container():
         if not st.session_state.ai_messages:
             st.markdown(
-                '<div style="background:var(--secondary-background-color, rgba(128,128,128,0.1));'
+                '<div style="background:var(--bg-surface);'
                 'border-radius:4px;padding:20px;text-align:center;font-family:\'JetBrains Mono\',monospace;'
                 'font-size:0.82em;letter-spacing:0.06em;">'
                 "Posez une question sur le chiffrement Solitaire.<br>"
-                '<span style="opacity:0.6;font-size:0.9em;">'
+                '<span style="color:var(--muted);font-size:0.9em;">'
                 "Ex : &laquo;&nbsp;Comment fonctionne la triple coupe&nbsp;?&nbsp;&raquo; &bull; "
                 "&laquo;&nbsp;Quels sont les vecteurs de Schneier&nbsp;?&nbsp;&raquo;</span>"
                 "</div>",
@@ -158,19 +158,19 @@ def _render_message_history() -> None:
         for msg in st.session_state.ai_messages:
             if msg["role"] == "user":
                 st.markdown(
-                    f'<div style="background:var(--secondary-background-color, rgba(128,128,128,0.1));'
-                    f'border-left:4px solid #5f82a6;padding:10px 14px;border-radius:4px;margin:6px 0;'
+                    f'<div style="background:var(--bg-surface);'
+                    f'border-left:4px solid var(--c-blue);padding:10px 14px;border-radius:4px;margin:6px 0;'
                     f"font-family:'JetBrains Mono',monospace;\">"
-                    f'<span style="color:#5f82a6;font-weight:bold;font-size:0.75em;'
+                    f'<span style="color:var(--c-blue);font-weight:bold;font-size:0.75em;'
                     f'letter-spacing:0.1em;text-transform:uppercase;">Vous</span>'
                     f'<br>{html.escape(msg["content"])}</div>',
                     unsafe_allow_html=True,
                 )
             else:
                 st.markdown(
-                    f'<div style="background:var(--secondary-background-color, rgba(128,128,128,0.1));'
-                    f'border-left:4px solid #5a9a6a;padding:10px 14px;border-radius:4px;margin:6px 0;">'
-                    f'<span style="color:#5a9a6a;font-family:\'JetBrains Mono\',monospace;'
+                    f'<div style="background:var(--bg-surface);'
+                    f'border-left:4px solid var(--c-plain);padding:10px 14px;border-radius:4px;margin:6px 0;">'
+                    f'<span style="color:var(--c-plain);font-family:\'JetBrains Mono\',monospace;'
                     f'font-size:0.75em;font-weight:bold;letter-spacing:0.1em;text-transform:uppercase;">'
                     f'Assistant</span><br/>'
                     f'{msg["content"]}</div>',

@@ -12,13 +12,26 @@ from core.deck import create_deck
 from core.encryption import encrypt
 from core.keystream import generate_keystream, key_deck
 
-# ── Couleurs cohérentes pour les graphes ─────────────────────────────────────
-_ACCENT = "#e0a840"
-_BLUE = "#5f82a6"
-_RED = "#c85a4f"
-_GREEN = "#5a9a6a"
-_TEAL = "#4a9a8a"
-_PURPLE = "#7a72a8"
+# ── Couleurs des graphes Plotly (hors CSS : pas de variables), par thème ──────
+_CHART_COLORS = {
+    "light": {"accent": "#7d5a00", "blue": "#0a4d68", "red": "#a8322a", "teal": "#1f6f62",
+              "text": "#1a1a1a", "grid": "#e4dfd2"},
+    "dark": {"accent": "#e0a840", "blue": "#8fb0d0", "red": "#e58f86", "teal": "#6fc0b0",
+             "text": "#e4e7ed", "grid": "#3a4050"},
+}
+
+
+def _chart_colors() -> dict[str, str]:
+    return _CHART_COLORS[st.session_state.get("ui_theme", "light")]
+
+
+def _show_chart(fig: go.Figure) -> None:
+    """Affiche un graphe sur fond transparent, texte et grille selon le thème."""
+    c = _chart_colors()
+    fig.update_layout(paper_bgcolor="rgba(0,0,0,0)", plot_bgcolor="rgba(0,0,0,0)", font_color=c["text"])
+    fig.update_xaxes(gridcolor=c["grid"], zerolinecolor=c["grid"])
+    fig.update_yaxes(gridcolor=c["grid"], zerolinecolor=c["grid"])
+    st.plotly_chart(fig, use_container_width=True, theme=None)
 
 
 def render() -> None:
@@ -61,9 +74,9 @@ def _render_test_vectors() -> None:
         table_rows += (
             f"<tr>"
             f'<td style="opacity:0.8">{plain}</td>'
-            f'<td style="color:{_PURPLE}">{key or "—"}</td>'
-            f'<td style="color:{_RED};font-family:monospace">{expected}</td>'
-            f'<td style="color:{_GREEN};font-family:monospace">{result}</td>'
+            f'<td style="color:var(--c-key)">{key or "—"}</td>'
+            f'<td style="color:var(--c-cipher);font-family:monospace">{expected}</td>'
+            f'<td style="color:var(--c-plain);font-family:monospace">{result}</td>'
             f'<td style="font-size:1.2em">{status}</td>'
             f"</tr>"
         )
@@ -71,8 +84,8 @@ def _render_test_vectors() -> None:
         '<table class="letter-table"><thead><tr>'
         '<th style="opacity:0.8">Message</th>'
         '<th style="opacity:0.8">Clé</th>'
-        f'<th style="color:{_RED}">Attendu</th>'
-        f'<th style="color:{_GREEN}">Obtenu</th>'
+        f'<th style="color:var(--c-cipher)">Attendu</th>'
+        f'<th style="color:var(--c-plain)">Obtenu</th>'
         '<th style="opacity:0.8">OK</th>'
         f"</tr></thead><tbody>{table_rows}</tbody></table>",
         unsafe_allow_html=True,
@@ -128,6 +141,7 @@ def _render_distribution_and_autocorr(ks_arr: np.ndarray, n_samples: int) -> Non
     """Graphe 1×2 : distribution + autocorrélation."""
     from security.crypto_analysis import autocorrelation
 
+    c = _chart_colors()
     counts = np.bincount(ks_arr, minlength=27)[1:]
     expected = n_samples / 26.0
 
@@ -142,8 +156,8 @@ def _render_distribution_and_autocorr(ks_arr: np.ndarray, n_samples: int) -> Non
 
     # ── Histogramme ──
     colors = [
-        _RED if abs(c - expected) > 2 * np.sqrt(expected) else _BLUE
-        for c in counts
+        c["red"] if abs(count - expected) > 2 * np.sqrt(expected) else c["blue"]
+        for count in counts
     ]
     fig.add_trace(go.Bar(
         x=list(range(1, 27)), y=counts,
@@ -151,9 +165,9 @@ def _render_distribution_and_autocorr(ks_arr: np.ndarray, n_samples: int) -> Non
         showlegend=False,
     ), row=1, col=1)
     fig.add_hline(
-        y=expected, line_dash="dash", line_color=_ACCENT,
+        y=expected, line_dash="dash", line_color=c["accent"],
         annotation_text=f"E[n] = {expected:.1f}",
-        annotation_font_color=_ACCENT,
+        annotation_font_color=c["accent"],
         row=1, col=1,
     )
 
@@ -164,14 +178,14 @@ def _render_distribution_and_autocorr(ks_arr: np.ndarray, n_samples: int) -> Non
 
     fig.add_trace(go.Scatter(
         x=list(range(1, max_lag + 1)), y=acorr,
-        mode="lines+markers", marker=dict(size=3, color=_TEAL),
-        line=dict(color=_TEAL, width=1.5), name="C(τ)",
+        mode="lines+markers", marker=dict(size=3, color=c["teal"]),
+        line=dict(color=c["teal"], width=1.5), name="C(τ)",
         showlegend=False,
     ), row=1, col=2)
-    fig.add_hline(y=ci_95, line_dash="dot", line_color=_RED,
-                  annotation_text="+1.96/√n", annotation_font_color=_RED,
+    fig.add_hline(y=ci_95, line_dash="dot", line_color=c["red"],
+                  annotation_text="+1.96/√n", annotation_font_color=c["red"],
                   row=1, col=2)
-    fig.add_hline(y=-ci_95, line_dash="dot", line_color=_RED, row=1, col=2)
+    fig.add_hline(y=-ci_95, line_dash="dot", line_color=c["red"], row=1, col=2)
     fig.add_hline(y=0, line_color="#888", line_width=0.5, row=1, col=2)
 
     fig.update_layout(
@@ -183,7 +197,7 @@ def _render_distribution_and_autocorr(ks_arr: np.ndarray, n_samples: int) -> Non
     fig.update_xaxes(title_text="Décalage τ", row=1, col=2)
     fig.update_yaxes(title_text="C(τ)", row=1, col=2)
 
-    st.plotly_chart(fig, use_container_width=True)
+    _show_chart(fig)
 
 
 def _render_statistical_tests(ks_arr: np.ndarray) -> dict:
@@ -314,10 +328,10 @@ IMPORTANT : N'utilise AUCUN emoji dans ta réponse. Rédige en prose académique
 def _display_ai_box(text: str) -> None:
     """Affiche le texte d'interprétation dans un encadré stylisé."""
     st.markdown(
-        f'<div style="background:var(--secondary-background-color, rgba(128,128,128,0.1));'
-        f'padding:20px;border-radius:8px;border-left:4px solid {_PURPLE};'
+        f'<div style="background:var(--bg-surface);'
+        f'padding:20px;border-radius:8px;border-left:4px solid var(--c-key);'
         f'margin-top:10px;font-size:0.95em;line-height:1.5;">'
-        f'<strong style="color:{_PURPLE};font-size:1.1em;display:block;margin-bottom:10px;">'
+        f'<strong style="color:var(--c-key);font-size:1.1em;display:block;margin-bottom:10px;">'
         f'Interprétation Mathématique (Gemini)</strong>'
         f'{text}'
         f'</div>',
@@ -332,6 +346,7 @@ def _render_avalanche(an_key: str, ks_base: np.ndarray) -> None:
         r"d_H(K, K') = \frac{1}{n}\sum_{i=1}^{n} \mathbb{1}_{K_i \neq K'_i}"
     )
 
+    c = _chart_colors()
     base_key = an_key.strip().upper()
     _, ks_base_vals = generate_keystream(key_deck(base_key), 100)
     diff_ratios: list[float] = []
@@ -347,19 +362,19 @@ def _render_avalanche(an_key: str, ks_base: np.ndarray) -> None:
 
     fig = go.Figure(go.Bar(
         x=labels, y=diff_ratios,
-        marker_color=[_TEAL if d > 0.4 else _RED for d in diff_ratios],
+        marker_color=[c["teal"] if d > 0.4 else c["red"] for d in diff_ratios],
         text=[f"{d:.0%}" for d in diff_ratios],
         textposition="outside",
     ))
-    fig.add_hline(y=0.5, line_dash="dash", line_color=_ACCENT,
-                  annotation_text="Idéal : 50 %", annotation_font_color=_ACCENT)
+    fig.add_hline(y=0.5, line_dash="dash", line_color=c["accent"],
+                  annotation_text="Idéal : 50 %", annotation_font_color=c["accent"])
     fig.update_layout(
         title=dict(text="Distance de Hamming normalisée d_H(K, K')", font=dict(size=13)),
         yaxis_title="d_H", yaxis_range=[0, 1],
         height=340,
         margin=dict(l=50, r=20, t=50, b=60),
     )
-    st.plotly_chart(fig, use_container_width=True)
+    _show_chart(fig)
 
 
 # §3  MÉTRIQUES DE SÉCURITÉ THÉORIQUES
@@ -391,8 +406,8 @@ def _render_security_metrics() -> None:
         r"= \Pr[\text{uniforme}]"
     )
     st.markdown(
-        '<div style="background:var(--secondary-background-color, rgba(128,128,128,0.1));padding:14px;border-radius:4px;'
-        f'border-left:4px solid {_BLUE};font-size:0.9em;">'
+        '<div style="background:var(--bg-surface);padding:14px;border-radius:4px;'
+        'border-left:4px solid var(--c-blue);font-size:0.9em;">'
         "Crowley (1999) a montré que la probabilité que la seconde valeur "
         "du flux soit identique à la première est de <b>1/22,5</b> au lieu "
         "de <b>1/26</b>. Cet écart, supérieur à 15 %, provient de la structure "
@@ -450,21 +465,21 @@ def _render_key_reuse_demo() -> None:
 
 def _display_key_reuse_result(kr_result: dict) -> None:
     st.markdown(
-        f'<div style="background:var(--secondary-background-color, rgba(128,128,128,0.1));padding:12px;border-radius:8px;'
+        f'<div style="background:var(--bg-surface);padding:12px;border-radius:8px;'
         f'font-family:monospace;font-size:0.85em;">'
         f'<table style="width:100%;">'
-        f'<tr><td style="opacity:0.7;width:140px">M₁ (clair) :</td>'
-        f'<td style="color:{_GREEN}">{kr_result["m1"]}</td></tr>'
-        f'<tr><td style="opacity:0.7">M₂ (clair) :</td>'
-        f'<td style="color:{_GREEN}">{kr_result["m2"]}</td></tr>'
-        f'<tr><td style="opacity:0.7">C₁ (chiffré) :</td>'
-        f'<td style="color:{_RED}">{kr_result["c1"]}</td></tr>'
-        f'<tr><td style="opacity:0.7">C₂ (chiffré) :</td>'
-        f'<td style="color:{_RED}">{kr_result["c2"]}</td></tr>'
-        f'<tr><td style="opacity:0.7">C₁−C₂ mod 26 :</td>'
-        f'<td style="color:{_ACCENT}">{kr_result["xor_diff"]}</td></tr>'
-        f'<tr><td style="opacity:0.7">M₁−M₂ mod 26 :</td>'
-        f'<td style="color:{_ACCENT}">{kr_result["xor_expected"]}</td></tr>'
+        f'<tr><td style="color:var(--muted);width:140px">M₁ (clair) :</td>'
+        f'<td style="color:var(--c-plain)">{kr_result["m1"]}</td></tr>'
+        f'<tr><td style="color:var(--muted)">M₂ (clair) :</td>'
+        f'<td style="color:var(--c-plain)">{kr_result["m2"]}</td></tr>'
+        f'<tr><td style="color:var(--muted)">C₁ (chiffré) :</td>'
+        f'<td style="color:var(--c-cipher)">{kr_result["c1"]}</td></tr>'
+        f'<tr><td style="color:var(--muted)">C₂ (chiffré) :</td>'
+        f'<td style="color:var(--c-cipher)">{kr_result["c2"]}</td></tr>'
+        f'<tr><td style="color:var(--muted)">C₁−C₂ mod 26 :</td>'
+        f'<td style="color:var(--c-accent)">{kr_result["xor_diff"]}</td></tr>'
+        f'<tr><td style="color:var(--muted)">M₁−M₂ mod 26 :</td>'
+        f'<td style="color:var(--c-accent)">{kr_result["xor_expected"]}</td></tr>'
         f'</table></div>',
         unsafe_allow_html=True,
     )
@@ -491,9 +506,9 @@ def _display_crib_drag(kr_result: dict) -> None:
     crib_rows = "".join(
         f"<tr>"
         f'<td style="opacity:0.8">pos {c["position"]}</td>'
-        f'<td style="color:{_BLUE};font-family:monospace">{c["crib"]}</td>'
-        f'<td style="color:{_GREEN};font-family:monospace">{c["m2_fragment"]}</td>'
-        f'<td style="color:{_ACCENT}">{c["score"]:.2f}</td>'
+        f'<td style="color:var(--c-blue);font-family:monospace">{c["crib"]}</td>'
+        f'<td style="color:var(--c-plain);font-family:monospace">{c["m2_fragment"]}</td>'
+        f'<td style="color:var(--c-accent)">{c["score"]:.2f}</td>'
         f"</tr>"
         for c in candidates
     )
@@ -507,7 +522,7 @@ def _display_crib_drag(kr_result: dict) -> None:
         r"\text{score}(w) = \frac{1}{|w|}\sum_{c \in w} f_{\text{FR}}(c)"
     )
     st.markdown(
-        '<p style="opacity:0.7;font-size:0.82em;">'
+        '<p style="color:var(--muted);font-size:0.82em;">'
         "Le score utilise les fréquences des lettres françaises (Beker & Piper, 1982) "
         "pour évaluer la plausibilité linguistique du fragment M₂ déduit."
         "</p>",

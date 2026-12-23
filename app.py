@@ -20,7 +20,7 @@ st.set_page_config(
     page_title="Pontifex — Solitaire Cipher",
     page_icon="♠",
     layout="wide",
-    initial_sidebar_state="expanded",
+    initial_sidebar_state="auto",  # ouverte sur ordinateur, fermée sur mobile
 )
 
 # Initialiser l'état avant l'injection CSS (ui_theme doit être présent)

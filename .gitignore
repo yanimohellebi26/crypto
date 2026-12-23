@@ -16,3 +16,5 @@ build/
 *.egg
 .streamlit/secrets.toml
 *.log
+.travail/
+.vercel

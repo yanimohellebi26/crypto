@@ -27,13 +27,13 @@ def _render_deck_section(config: AppConfig) -> None:
 
     if config.initial_deck is not None:
         mode_label = "Clé : paquet aléatoire"
-        mode_color = "#e0a840"
+        mode_color = "var(--c-accent)"
     elif config.passphrase:
         mode_label = "Clé : phrase de passe"
-        mode_color = "#5a9a6a"
+        mode_color = "var(--c-plain)"
     else:
         mode_label = "Clé : paquet standard (ordre Bridge, 1 à 54)"
-        mode_color = "#64748b"
+        mode_color = "var(--muted)"
 
     col1, col2 = st.columns([5, 1])
     with col1:

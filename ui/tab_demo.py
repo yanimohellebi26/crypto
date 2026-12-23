@@ -11,6 +11,13 @@ from ui.demo_engine import EncryptionStep, precompute_encryption_steps
 from ui.styles import DEMO_CSS
 from visuals.card_loader import render_immersive_spotlight, render_poker_table
 
+# Titre de chaque opération, en variables de thème (lisibles en clair et en sombre)
+_OP_TEXT_COLORS = {
+    1: "var(--c-plain)", 2: "var(--c-cipher)", 3: "var(--c-accent)",
+    4: "var(--c-blue)", 5: "var(--c-plain)",
+}
+
+
 def render(config: AppConfig) -> None:
     """Point d'entrée du tab Démonstration."""
     st.markdown(DEMO_CSS, unsafe_allow_html=True)
@@ -29,12 +36,12 @@ def _render_input_phase(config: AppConfig) -> None:
     st.markdown(
         '<div style="text-align:center;margin:20px 0 10px;">'
         '<span style="font-family:\'JetBrains Mono\',monospace;font-size:1.1em;'
-        'color:#e0a840;letter-spacing:0.08em;">DÉMONSTRATION PAS À PAS</span></div>',
+        'color:var(--c-accent);letter-spacing:0.08em;">DÉMONSTRATION PAS À PAS</span></div>',
         unsafe_allow_html=True,
     )
     st.markdown(
         '<div class="demo-bubble">'
-        '<div class="demo-bubble-title" style="color:#e0a840;">Principe de la démonstration</div>'
+        '<div class="demo-bubble-title" style="color:var(--c-accent);">Principe de la démonstration</div>'
         '<div class="demo-bubble-text">'
         "Saisissez un mot, puis observez les cinq opérations de l'algorithme "
         "Solitaire (Schneier, 1999) appliquées à chaque lettre. "
@@ -57,13 +64,13 @@ def _render_input_phase(config: AppConfig) -> None:
     # Deck status
     if config.initial_deck is not None:
         deck_label = "Paquet aléatoire (synchronisé avec l'onglet Chiffrement)"
-        deck_color = "#e0a840"
+        deck_color = "var(--c-accent)"
     elif config.passphrase:
         deck_label = "Paquet initialisé par phrase de passe"
-        deck_color = "#5a9a6a"
+        deck_color = "var(--c-plain)"
     else:
         deck_label = "Paquet standard Bridge (1 à 54)"
-        deck_color = "#64748b"
+        deck_color = "var(--muted)"
 
     st.markdown(
         f'<span style="color:{deck_color};font-size:0.85em;">Paquet : {deck_label}</span>',
@@ -150,31 +157,31 @@ def _render_cipher_tracker(
         if i < len(cipher_up_to):
             chars_html.append(
                 f'<div style="display:inline-block;text-align:center;margin:0 4px;">'
-                f'<div style="font-family:\'JetBrains Mono\',monospace;font-size:0.7em;color:#9098a8;">{ch}</div>'
-                f'<div style="font-size:1.2em;color:#9098a8;">--</div>'
+                f'<div style="font-family:\'JetBrains Mono\',monospace;font-size:0.7em;color:var(--muted);">{ch}</div>'
+                f'<div style="font-size:1.2em;color:var(--muted);">--</div>'
                 f'<span class="demo-cipher-char demo-cipher-done">{cipher_up_to[i]}</span>'
                 f'</div>'
             )
         elif i == len(cipher_up_to) and current_step.letter_idx == i:
             chars_html.append(
                 f'<div style="display:inline-block;text-align:center;margin:0 4px;">'
-                f'<div style="font-family:\'JetBrains Mono\',monospace;font-size:0.7em;color:#5a9a6a;">{ch}</div>'
-                f'<div style="font-size:1.2em;color:#5a9a6a;">--</div>'
+                f'<div style="font-family:\'JetBrains Mono\',monospace;font-size:0.7em;color:var(--c-plain);">{ch}</div>'
+                f'<div style="font-size:1.2em;color:var(--c-plain);">--</div>'
                 f'<span class="demo-cipher-char demo-cipher-current">?</span>'
                 f'</div>'
             )
         else:
             chars_html.append(
                 f'<div style="display:inline-block;text-align:center;margin:0 4px;">'
-                f'<div style="font-family:\'JetBrains Mono\',monospace;font-size:0.7em;color:#484f58;">{ch}</div>'
-                f'<div style="font-size:1.2em;color:#484f58;">--</div>'
+                f'<div style="font-family:\'JetBrains Mono\',monospace;font-size:0.7em;color:var(--muted);">{ch}</div>'
+                f'<div style="font-size:1.2em;color:var(--muted);">--</div>'
                 f'<span class="demo-cipher-char demo-cipher-pending">.</span>'
                 f'</div>'
             )
 
     st.markdown(
-        f'<div style="text-align:center;padding:12px;background:rgba(0,0,0,0.2);'
-        f'border-radius:12px;border:1px solid #3a4050;margin-bottom:12px;">'
+        f'<div style="text-align:center;padding:12px;background:var(--bg-surface);'
+        f'border-radius:12px;border:1px solid var(--border);margin-bottom:12px;">'
         f'<div class="demo-progress-label">Chiffrement en cours</div>'
         f'<div style="display:flex;justify-content:center;align-items:flex-end;flex-wrap:wrap;">'
         f'{"".join(chars_html)}'
@@ -196,7 +203,7 @@ def _render_progress_bar(
 
 def _render_step_bubble(current_step: EncryptionStep) -> None:
     """Bulle d'info de l'opération courante."""
-    c = current_step.op_color
+    c = _OP_TEXT_COLORS.get(current_step.op_num, "var(--c-accent)")
     st.markdown(
         f'<div class="demo-bubble">'
         f'<div class="demo-bubble-title" style="color:{c};">{current_step.op_name}</div>'
@@ -238,20 +245,20 @@ body{{background:transparent;overflow:hidden;font-family:'JetBrains Mono',monosp
   background:radial-gradient(ellipse at 50% 40%,#1a6832,#0e4820);
   border-radius:50%/30%;padding:40px 30px;text-align:center;
   transform:rotateX(3deg);position:relative;
-  box-shadow:0 20px 60px rgba(0,0,0,0.7),inset 0 0 80px rgba(0,0,0,0.3);
+  box-shadow:0 20px 60px rgba(0,0,0,0.35),inset 0 0 80px rgba(0,0,0,0.3);
 }}
 .board::before{{
   content:'';position:absolute;top:-10px;left:-10px;right:-10px;bottom:-10px;
   background:linear-gradient(145deg,#5a3a1a,#2a1a08);
   border-radius:50%/30%;z-index:-1;
-  box-shadow:0 25px 80px rgba(0,0,0,0.8);
+  box-shadow:0 25px 80px rgba(0,0,0,0.35);
 }}
 .equation{{
   font-size:3em;font-weight:800;color:#e0a840;
   animation:revealEq 0.6s cubic-bezier(0.34,1.56,0.64,1);
   letter-spacing:0.05em;
 }}
-.sub{{font-size:0.35em;color:#9098a8;letter-spacing:0.12em;text-transform:uppercase;margin-top:8px;}}
+.sub{{font-size:0.35em;color:#d5dfd2;letter-spacing:0.12em;text-transform:uppercase;margin-top:8px;}}
 @keyframes revealEq{{
   0%{{transform:scale(0.5) translateY(20px);opacity:0;filter:blur(4px);}}
   100%{{transform:scale(1) translateY(0);opacity:1;filter:blur(0);}}
@@ -324,12 +331,12 @@ def _render_final_result(steps: list[EncryptionStep], plain: str) -> None:
     st.markdown(
         f'<div class="demo-scoreboard" style="margin-top:16px;">'
         f'<div style="font-family:\'JetBrains Mono\',monospace;font-size:0.7em;'
-        f'color:#8b949e;letter-spacing:0.12em;text-transform:uppercase;">Résultat final</div>'
+        f'color:var(--muted);letter-spacing:0.12em;text-transform:uppercase;">Résultat final</div>'
         f'<div style="font-family:\'JetBrains Mono\',monospace;font-size:2.4em;'
-        f'font-weight:700;color:#e0a840;'
+        f'font-weight:700;color:var(--c-accent);'
         f'margin:8px 0;">{plain} → {final_cipher}</div>'
         f'<div style="font-family:\'JetBrains Mono\',monospace;font-size:0.7em;'
-        f'color:#9098a8;">Chiffré par l\'algorithme Solitaire (Schneier, 1999)</div>'
+        f'color:var(--muted);">Chiffré par l\'algorithme Solitaire (Schneier, 1999)</div>'
         f'</div>',
         unsafe_allow_html=True,
     )
