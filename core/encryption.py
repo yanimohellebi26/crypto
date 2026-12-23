@@ -10,20 +10,9 @@ Déchiffrement : (chiffré - flux) mod 26, avec ajustement si <= 0
 
 from __future__ import annotations
 
-import unicodedata
-
 from core.deck import create_deck
 from core.keystream import generate_keystream, key_deck
-
-
-def normalize_text(text: str) -> str:
-    """Enlève les accents et caractères non-alpha, passe en majuscules."""
-    text = text.replace("œ", "oe").replace("Œ", "OE")
-    text = text.replace("æ", "ae").replace("Æ", "AE")
-    text = unicodedata.normalize("NFD", text)
-    text = "".join(c for c in text if unicodedata.category(c) != "Mn")
-    text = "".join(c for c in text if c.isalpha())
-    return text.upper()
+from core.text import normalize_text
 
 
 def text_to_numbers(text: str) -> list[int]:

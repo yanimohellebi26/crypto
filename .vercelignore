@@ -1,0 +1,6 @@
+.env
+.env.*
+# La démo Vercel ne contient que web/
+/*
+!/web
+/web/tests

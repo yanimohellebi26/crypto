@@ -2,9 +2,19 @@
 
 [![CI](https://github.com/yanimohellebi26/crypto/actions/workflows/ci.yml/badge.svg)](https://github.com/yanimohellebi26/crypto/actions/workflows/ci.yml)
 
-**▶ Démo en ligne : [crypto-master1.streamlit.app](https://crypto-master1.streamlit.app/)**
-— hébergée sur Streamlit Community Cloud ; après une période d'inactivité, l'app se met en
-veille : cliquer sur « Yes, get this app back up! » et patienter environ une minute.
+**Démo en ligne : [solitaire-pontifex.vercel.app](https://solitaire-pontifex.vercel.app/)**
+(français et anglais). Elle chiffre et déchiffre dans le navigateur, sans serveur ni clé, et
+montre les cinq opérations carte par carte.
+
+[![La démo web : les 54 cartes pendant une triple coupe, et la feuille du chiffreur](docs/screenshots/demo_web.png)](https://solitaire-pontifex.vercel.app/)
+
+L'application Streamlit complète (analyse du flux, assistant IA, rapport) est sur
+[crypto-master1.streamlit.app](https://crypto-master1.streamlit.app/). Après une période
+d'inactivité, elle se met en veille : cliquer sur « Yes, get this app back up! » et patienter
+environ une minute.
+
+> Ce chiffre est un objet d'étude. Paul Crowley a montré en 1999 que son flux se répète trop
+> souvent (environ 1 fois sur 22,5 au lieu de 1 sur 26) : ne l'utilisez pas pour de vrais secrets.
 
 Implémentation de l'algorithme de chiffrement **Solitaire** de Bruce Schneier (1999, le
 « Pontifex » du roman *Cryptonomicon*), avec une interface Streamlit, une démonstration
@@ -43,6 +53,7 @@ pas à pas sur un tapis de cartes, des outils d'analyse cryptographique et un as
 ```
 app.py          → Point d'entrée Streamlit (6 onglets)
 core/           → Algorithme Solitaire (paquet, 5 opérations, keystream, chiffrement)
+web/            → Démo statique (HTML, CSS, JavaScript sans dépendance), publiée sur Vercel
 ui/             → Onglets de l'interface et moteur de démonstration
 security/       → Analyses statistiques (χ², entropie, IC, runs, Crowley), réutilisation de clé
 ai/             → Assistant RAG (ChromaDB + Gemini) et repli hors ligne, base de connaissances
@@ -77,12 +88,19 @@ une erreur, l'assistant répond en mode hors ligne au lieu d'échouer.
 streamlit run app.py
 ```
 
+Démo web, sans étape de build :
+
+```bash
+python -m http.server 8000 -d web    # puis ouvrir http://localhost:8000
+```
+
 ## Lancer les tests
 
 ```bash
 pytest                          # configuration dans pytest.ini (dossier tests/)
 pytest --cov=core --cov=ai      # avec couverture
 ruff check .                    # lint (règles dans ruff.toml)
+node --test web/tests/solitaire.test.mjs   # version JavaScript de la démo web
 ```
 
 La CI GitHub Actions (`.github/workflows/ci.yml`) lance le lint et les tests sous Python 3.11, 3.13 et 3.14 (la version
@@ -92,6 +110,10 @@ La suite vérifie notamment les vecteurs de test officiels de Schneier, les cas 
 cinq opérations, l'aller-retour chiffrement/déchiffrement et le fonctionnement de
 l'application sans clé API (via `streamlit.testing`). `tests/test_performance.py` régénère
 `reports/performance_scaling.html`.
+
+La version JavaScript est contrôlée sur les mêmes vecteurs officiels et sur 200 couples
+message/clé tirés au hasard et chiffrés par la version Python (`web/tests/vecteurs.json`,
+réécrit par `python -m tests.test_web_vectors`).
 
 ## Captures d'écran
 

@@ -25,6 +25,16 @@ jobs:
       - run: pip install ruff==0.17.6
       - run: ruff check . --output-format=github
 
+  web:
+    name: Démo web (Node)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - run: node --test web/tests/solitaire.test.mjs
+
   test:
     name: Tests (Python ${{ matrix.python-version }})
     runs-on: ubuntu-latest

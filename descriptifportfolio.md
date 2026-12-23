@@ -43,5 +43,6 @@ Complete
 
 ## Links
 - GitHub: https://github.com/yanimohellebi26/crypto
-- Demo: https://crypto-master1.streamlit.app/ (Streamlit Community Cloud, sleeps when idle)
+- Demo: https://solitaire-pontifex.vercel.app/ (static page, runs in the browser)
+- Streamlit app: https://crypto-master1.streamlit.app/ (Streamlit Community Cloud, sleeps when idle)
 - Report: [rapport.pdf](rapport.pdf) (16 pages)
