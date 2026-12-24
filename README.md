@@ -2,6 +2,8 @@
 
 [![CI](https://github.com/yanimohellebi26/crypto/actions/workflows/ci.yml/badge.svg)](https://github.com/yanimohellebi26/crypto/actions/workflows/ci.yml)
 
+> **In English.** Solitaire is a cipher by Bruce Schneier that works with a deck of cards. This project implements it, animates its five operations card by card, and analyses its weaknesses: the official test vectors pass, and Crowley's bias can be reproduced. An assistant answers questions from the original paper. The cipher is an object of study: its keystream repeats about once in 22.5 letters instead of once in 26, so do not use it for real secrets. [Encrypt a message](https://solitaire-pontifex.vercel.app).
+
 **Démo en ligne : [solitaire-pontifex.vercel.app](https://solitaire-pontifex.vercel.app/)**
 (français et anglais). Elle chiffre et déchiffre dans le navigateur, sans serveur ni clé, et
 montre les cinq opérations carte par carte.
