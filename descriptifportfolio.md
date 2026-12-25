@@ -14,14 +14,14 @@ Cryptography course project combining classical cipher implementation with moder
 - **Backend**: Python
 - **AI/ML**: Google Gemini through Vertex AI or AI Studio (`gemini-3.5-flash-lite` by default on Vertex AI, `gemini-2.5-flash` with an AI Studio key, `gemini-embedding-001` for embeddings, `gemini-2.5-flash-image` for card artwork), ChromaDB
 - **Analysis**: Plotly, NumPy, SciPy, pandas
-- **Testing**: pytest (179 tests), Node test runner for the web demo, ruff, GitHub Actions CI (Python 3.11, 3.13, 3.14)
+- **Testing**: pytest (210 tests), Node test runner for the web demo, ruff, GitHub Actions CI (Python 3.11, 3.13, 3.14)
 - **Visualization**: Pillow (card rendering)
 
 ## Key Features
 - Complete Solitaire/Pontifex cipher (encrypt, decrypt, keystream) with all 5 deck operations, checked against Schneier's official test vectors
 - Multi-tab Streamlit UI (encrypt, decrypt, step-by-step demo on a card table, analysis, AI assistant, report)
 - Keystream analysis: χ², Shannon entropy, index of coincidence, NIST runs test, avalanche effect, Crowley's bias
-- RAG assistant with ChromaDB vector store + Gemini LLM for crypto Q&A; offline retrieval mode without an API key; Gemini call quotas for the public demo
+- RAG assistant with ChromaDB vector store + Gemini LLM: numbered citations, retrieved passages shown under each answer, off-topic questions refused; retrieval measured on 28 test questions (an expected passage in the top 5 for 20/20, 6/8 off-topic refused, `evaluation/`); offline retrieval mode without an API key; Gemini call quotas for the public demo
 - Security demonstrations: key reuse vulnerability and frequency analysis
 - Card visualization via Gemini image generation + Pillow
 

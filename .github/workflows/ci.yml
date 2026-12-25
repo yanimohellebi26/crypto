@@ -51,6 +51,7 @@ jobs:
         with:
           python-version: ${{ matrix.python-version }}
           cache: pip
-      - run: pip install -r requirements.txt
+          cache-dependency-path: requirements-dev.txt
+      - run: pip install -r requirements-dev.txt
       # Aucune clé GEMINI_API_KEY en CI : on vérifie aussi le mode hors ligne.
       - run: pytest --cov=core --cov=ai --cov-report=term
