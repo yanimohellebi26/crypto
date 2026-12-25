@@ -15,7 +15,7 @@ from pathlib import Path
 
 ASSETS_ROOT = Path(__file__).parent
 THEME_DIRS: dict[str, tuple[str, ...]] = {
-  "modern": ("output", "assets"),
+  "modern": ("cards",),
   "classic": ("real_deck",),
   "academic": ("academic_deck",),  # Pas de fichiers — génération SVG à la volée
 }
@@ -118,27 +118,15 @@ def set_card_theme(theme: str) -> None:
 
 
 def card_path(n: int, theme: str | None = None) -> Path:
-    """Chemin absolu vers l'image PNG de la carte n (1-54)."""
+    """Chemin absolu vers l'image de la carte n (1-54) : WebP (moderne) ou PNG (classique)."""
     resolved_theme = _resolve_theme(theme)
-    assets_dir = _theme_asset_dir(resolved_theme)
-    modern_assets_dir = _theme_asset_dir("modern")
-    folder = _suit_folder(n)
-    if n == 53:
-        candidate = assets_dir / folder / "53_joker_a.png"
-        if candidate.exists() or resolved_theme in ("modern", "classic"):
-            return candidate
-        return modern_assets_dir / folder / "53_joker_a.png"
-    if n == 54:
-        candidate = assets_dir / folder / "54_joker_b.png"
-        if candidate.exists() or resolved_theme in ("modern", "classic"):
-            return candidate
-        return modern_assets_dir / folder / "54_joker_b.png"
-    rank_idx = (n - 1) % 13
-    filename = f"{n:02d}_{RANK_LABELS[rank_idx]}.png"
-    candidate = assets_dir / folder / filename
-    if candidate.exists() or resolved_theme in ("modern", "classic"):
-        return candidate
-    return modern_assets_dir / folder / filename
+    if n >= 53:
+        name = "53_joker_a" if n == 53 else "54_joker_b"
+    else:
+        name = f"{n:02d}_{RANK_LABELS[(n - 1) % 13]}"
+    if resolved_theme == "classic":
+        return _theme_asset_dir("classic") / _suit_folder(n) / f"{name}.png"
+    return _theme_asset_dir("modern") / _suit_folder(n) / f"{name}.webp"
 
 
 @lru_cache(maxsize=112)

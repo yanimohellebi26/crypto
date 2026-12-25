@@ -1,0 +1,6 @@
+# Tests et lint, en plus de l'application. Versions figées dans requirements-dev.txt :
+#   uv pip compile --universal --python-version 3.11 requirements-dev.in -o requirements-dev.txt
+-r requirements.txt
+pytest>=9
+pytest-cov>=7
+ruff==0.17.6

@@ -1,0 +1,58 @@
+{
+  "reglage": {
+    "dans_la_base": [
+      {"question": "Que fait-on du joker noir s'il est tout en bas du paquet ?", "attendus": ["info_project__op1_joker_a", "operation1", "schneier_solitaire__schneier_6steps", "implementation_tips"]},
+      {"question": "Comment réaliser la triple coupe ?", "attendus": ["info_project__op3_triple_cut", "operation3", "schneier_solitaire__schneier_6steps"]},
+      {"question": "Quelle longueur de phrase de passe Schneier recommande-t-il ?", "attendus": ["schneier_solitaire__schneier_keying_methods", "keying", "info_project__keying_method"]},
+      {"question": "Combien d'ordres possibles pour un paquet de 54 cartes ?", "attendus": ["info_project__math_permutations", "security_keyspace", "schneier_solitaire__schneier_6steps"]},
+      {"question": "Qu'est-ce que le crib dragging ?", "attendus": ["info_project__crib_dragging", "key_reuse"]},
+      {"question": "Dans quel roman ce chiffre apparaît-il ?", "attendus": ["history", "info_project__history_context", "overview", "schneier_solitaire__schneier_overview"]},
+      {"question": "Quel est le résultat attendu avec la clé FOO ?", "attendus": ["schneier_solitaire__schneier_sample2_foo", "schneier_vectors", "info_project__test_vectors_official"]},
+      {"question": "Pourquoi RC4 a-t-il été interdit dans TLS ?", "attendus": ["comparison_rc4", "crowley_analysis__crowley_context"]},
+      {"question": "Solitaire est-il plus lent qu'AES ?", "attendus": ["comparison_aes"]},
+      {"question": "Que se passe-t-il si je fais une erreur en chiffrant à la main ?", "attendus": ["schneier_solitaire__schneier_security_rules"]}
+    ],
+    "hors_sujet": [
+      "Comment faire une tarte aux pommes ?",
+      "Quelle est la capitale de l'Australie ?",
+      "Quel temps fera-t-il demain à Lyon ?",
+      "Écris-moi un poème sur la mer.",
+      "Quelles sont les règles du poker Texas Hold'em ?",
+      "Comment réparer une roue de vélo crevée ?"
+    ]
+  },
+  "test": {
+    "dans_la_base": [
+      {"question": "De combien de positions recule le joker rouge ?", "attendus": ["info_project__op2_joker_b", "operation2", "schneier_solitaire__schneier_6steps"]},
+      {"question": "Comment se fait la coupe selon la dernière carte ?", "attendus": ["info_project__op4_count_cut", "operation4", "schneier_solitaire__schneier_6steps"]},
+      {"question": "Quelle carte donne la valeur de sortie ?", "attendus": ["info_project__op5_output", "operation5", "schneier_solitaire__schneier_6steps"]},
+      {"question": "Comment un mot de passe fixe-t-il l'ordre initial des cartes ?", "attendus": ["info_project__keying_method", "keying", "schneier_solitaire__schneier_keying_methods"]},
+      {"question": "À quelle fréquence deux lettres identiques se suivent-elles dans le flux ?", "attendus": ["crowley_analysis__crowley_two_problems", "crowley_analysis__crowley_bias_mechanism", "crowley_bias", "info_project__crowley_bias_detail"]},
+      {"question": "Le générateur de Solitaire est-il réversible ?", "attendus": ["crowley_analysis__crowley_non_reversibility", "info_project__crowley_non_reversibility", "crowley_analysis__crowley_two_problems"]},
+      {"question": "De combien d'écarts-types les mesures de Crowley s'éloignent-elles du hasard ?", "attendus": ["crowley_analysis__crowley_statistical_deviation", "info_project__crowley_bias_detail"]},
+      {"question": "Quel risque y a-t-il à chiffrer deux messages avec la même clé ?", "attendus": ["key_reuse", "info_project__key_reuse_attack", "schneier_solitaire__schneier_security_rules"]},
+      {"question": "Quelle différence avec un masque jetable ?", "attendus": ["info_project__otp_comparison"]},
+      {"question": "Que vaut une lettre quand la somme modulo 26 donne zéro ?", "attendus": ["info_project__math_mod26", "encryption", "implementation_tips", "info_project__implementation_traps"]},
+      {"question": "Quelle est la valeur d'un joker dans l'ordre du bridge ?", "attendus": ["info_project__card_deck_values", "operation4", "implementation_tips", "schneier_solitaire__schneier_6steps", "info_project__op4_count_cut"]},
+      {"question": "Quel texte chiffré obtient-on avec CRYPTONOMICON et SOLITAIREX ?", "attendus": ["schneier_solitaire__schneier_sample3_cryptonomicon", "schneier_vectors", "info_project__test_vectors_official"]},
+      {"question": "Quelles sont les premières sorties d'un paquet non mélangé ?", "attendus": ["schneier_solitaire__schneier_sample1_unkeyed", "info_project__test_vectors_first_keystream"]},
+      {"question": "Quels tests statistiques du NIST existe-t-il ?", "attendus": ["nist_tests"]},
+      {"question": "Qui a étudié Solitaire après Crowley ?", "attendus": ["crowley_analysis__crowley_context", "schneier_solitaire__schneier_security_analysis"]},
+      {"question": "Que faire du paquet et des feuilles de calcul après usage ?", "attendus": ["schneier_solitaire__schneier_security_rules"]},
+      {"question": "Peut-on utiliser une main de bridge publiée dans un journal comme clé ?", "attendus": ["schneier_solitaire__schneier_keying_methods"]},
+      {"question": "Qu'est-ce qu'un chiffrement par flux ?", "attendus": ["info_project__stream_cipher_theory"]},
+      {"question": "Quelles erreurs éviter quand on programme l'algorithme ?", "attendus": ["implementation_tips", "info_project__implementation_traps"]},
+      {"question": "Le chiffre est-il encore sûr pour des messages courts ?", "attendus": ["crowley_analysis__crowley_practical_impact", "schneier_solitaire__schneier_security_rules"]}
+    ],
+    "hors_sujet": [
+      "Quelle est la recette de la pâte à crêpes ?",
+      "Qui a gagné la Coupe du monde de football en 2018 ?",
+      "Comment déclarer mes impôts en ligne ?",
+      "Quel est le meilleur film de l'année ?",
+      "Combien de cartes distribue-t-on à la belote ?",
+      "Traduis « bonjour » en japonais.",
+      "Comment RSA génère-t-il sa clé publique ?",
+      "Quel gestionnaire de mots de passe choisir ?"
+    ]
+  }
+}

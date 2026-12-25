@@ -72,27 +72,36 @@ def get_api_key() -> str:
     return vertex["api_key"] if vertex else _setting("GEMINI_API_KEY")
 
 
-class VertexGemini:
-    """Gemini sur Vertex AI en mode express (clé d'API, sans compte de service).
+# Sans délai, une panne de Gemini laisserait la page sur « Réflexion en cours » :
+# passé ce temps sans réponse, l'exception mène au repli hors ligne.
+GEMINI_TIMEOUT_S = 30
 
-    Génération par le SDK ``google-genai`` ; embeddings par l'endpoint
-    ``:predict`` du projet, que le mode express du SDK ne sert pas (404).
-    """
 
+class _GenaiClient:
+    """Génération par le SDK ``google-genai``, commune à Vertex AI et AI Studio."""
+
+    EMBED_MODEL = "gemini-embedding-001"
     EMBED_BATCH = 100
 
-    def __init__(self, config: dict[str, str]) -> None:
+    def __init__(self, model: str, **client_options) -> None:
         from google import genai
+        from google.genai import types
 
-        self._config = config
-        self.model = config["model"]
-        self._client = genai.Client(vertexai=True, api_key=config["api_key"])
+        self.model = model
+        self._client = genai.Client(
+            http_options=types.HttpOptions(timeout=GEMINI_TIMEOUT_S * 1000),  # millisecondes
+            **client_options,
+        )
 
     def _generation_config(self, system: str | None, temperature: float, max_tokens: int):
         from google.genai import types
 
-        # La réflexion de Gemini compte dans max_output_tokens : on la coupe sur Flash-Lite.
-        thinking = types.ThinkingConfig(thinking_budget=0) if "lite" in self.model else None
+        # La réflexion de Gemini compte dans max_output_tokens et coupait les réponses :
+        # désactivée quand le modèle l'accepte (Flash-Lite, 2.5 Flash), sinon au minimum.
+        if "lite" in self.model or "2.5-flash" in self.model:
+            thinking = types.ThinkingConfig(thinking_budget=0)
+        else:
+            thinking = types.ThinkingConfig(thinking_level="minimal")
         return types.GenerateContentConfig(
             system_instruction=system,
             temperature=temperature,
@@ -108,7 +117,7 @@ class VertexGemini:
         contents.append({"role": "user", "parts": [{"text": prompt}]})
         return contents
 
-    def generate(self, prompt, *, system=None, history=None, temperature=0.7, max_tokens=1024) -> str:
+    def generate(self, prompt, *, system=None, history=None, temperature=0.7, max_tokens=2048) -> str:
         response = self._client.models.generate_content(
             model=self.model,
             contents=self._contents(prompt, history),
@@ -116,7 +125,7 @@ class VertexGemini:
         )
         return response.text or ""
 
-    def stream(self, prompt, *, system=None, history=None, temperature=0.7, max_tokens=1024):
+    def stream(self, prompt, *, system=None, history=None, temperature=0.7, max_tokens=2048):
         for chunk in self._client.models.generate_content_stream(
             model=self.model,
             contents=self._contents(prompt, history),
@@ -126,6 +135,27 @@ class VertexGemini:
                 yield chunk.text
 
     def embed(self, texts: list[str]) -> list[list[float]]:
+        vectors: list[list[float]] = []
+        for start in range(0, len(texts), self.EMBED_BATCH):
+            vectors.extend(self._embed_batch(texts[start:start + self.EMBED_BATCH]))
+        return vectors
+
+    def _embed_batch(self, batch: list[str]) -> list[list[float]]:
+        raise NotImplementedError
+
+
+class VertexGemini(_GenaiClient):
+    """Gemini sur Vertex AI en mode express (clé d'API, sans compte de service).
+
+    Les embeddings passent par l'endpoint ``:predict`` du projet, que le mode
+    express du SDK ne sert pas (404).
+    """
+
+    def __init__(self, config: dict[str, str]) -> None:
+        super().__init__(config["model"], vertexai=True, api_key=config["api_key"])
+        self._config = config
+
+    def _embed_batch(self, batch: list[str]) -> list[list[float]]:
         import json
         import urllib.request
 
@@ -133,59 +163,27 @@ class VertexGemini:
         host = "aiplatform.googleapis.com"
         if cfg["location"] != "global":
             host = f"{cfg['location']}-{host}"
-        url = (
+        request = urllib.request.Request(
             f"https://{host}/v1/projects/{cfg['project']}/locations/{cfg['location']}"
-            "/publishers/google/models/gemini-embedding-001:predict"
+            f"/publishers/google/models/{self.EMBED_MODEL}:predict",
+            data=json.dumps({"instances": [{"content": t} for t in batch]}).encode(),
+            headers={"x-goog-api-key": cfg["api_key"], "Content-Type": "application/json"},
         )
-        vectors: list[list[float]] = []
-        for start in range(0, len(texts), self.EMBED_BATCH):
-            batch = texts[start:start + self.EMBED_BATCH]
-            request = urllib.request.Request(
-                url,
-                data=json.dumps({"instances": [{"content": t} for t in batch]}).encode(),
-                headers={"x-goog-api-key": cfg["api_key"], "Content-Type": "application/json"},
-            )
-            with urllib.request.urlopen(request, timeout=60) as response:
-                payload = json.load(response)
-            vectors.extend(p["embeddings"]["values"] for p in payload["predictions"])
-        return vectors
+        with urllib.request.urlopen(request, timeout=GEMINI_TIMEOUT_S) as response:
+            payload = json.load(response)
+        return [p["embeddings"]["values"] for p in payload["predictions"]]
 
 
-class StudioGemini:
-    """Gemini par AI Studio (``GEMINI_API_KEY``), avec le SDK ``google-generativeai``."""
+class StudioGemini(_GenaiClient):
+    """Gemini par AI Studio (``GEMINI_API_KEY``)."""
 
     def __init__(self, api_key: str, model: str = "gemini-2.5-flash") -> None:
-        import google.generativeai as genai
+        # vertexai=False : ignorer une éventuelle variable GOOGLE_GENAI_USE_VERTEXAI.
+        super().__init__(model, vertexai=False, api_key=api_key)
 
-        genai.configure(api_key=api_key)
-        self._genai = genai
-        self.model = model
-
-    def _model(self, system, temperature, max_tokens):
-        return self._genai.GenerativeModel(
-            model_name=f"models/{self.model}",
-            system_instruction=system,
-            generation_config={"temperature": temperature, "max_output_tokens": max_tokens},
-        )
-
-    @staticmethod
-    def _history(history):
-        return [{"role": msg["role"], "parts": [msg["text"]]} for msg in history or []]
-
-    def generate(self, prompt, *, system=None, history=None, temperature=0.7, max_tokens=1024) -> str:
-        chat = self._model(system, temperature, max_tokens).start_chat(history=self._history(history))
-        return chat.send_message(prompt).text or ""
-
-    def stream(self, prompt, *, system=None, history=None, temperature=0.7, max_tokens=1024):
-        chat = self._model(system, temperature, max_tokens).start_chat(history=self._history(history))
-        for chunk in chat.send_message(prompt, stream=True):
-            if chunk.text:
-                yield chunk.text
-
-    def embed(self, texts: list[str]) -> list[list[float]]:
-        result = self._genai.embed_content(model="models/gemini-embedding-001", content=texts)
-        emb = result["embedding"]
-        return [emb] if isinstance(emb[0], (int, float)) else emb
+    def _embed_batch(self, batch: list[str]) -> list[list[float]]:
+        result = self._client.models.embed_content(model=self.EMBED_MODEL, contents=batch)
+        return [embedding.values for embedding in result.embeddings]
 
 
 def make_gemini_client(api_key: str | None = None):
@@ -614,18 +612,44 @@ Tes capacités :
 - Analyser les biais de Crowley (1/22.5 vs 1/26, 159 sigma, non-réversibilité)
 - Expliquer les attaques (réutilisation de clé, crib-dragging)
 - Comparer Solitaire à AES, RC4, ChaCha20, OTP
-- Répondre aux questions sur la cryptographie générale
 
 Style de réponse :
 - Réponds en français, de manière claire et pédagogique
 - Utilise des exemples concrets et des formules quand c'est utile
 - Structure tes réponses avec des points ou des étapes numérotées
 - Sois précis sur les détails techniques (valeurs, formules, cas limites)
-- N'invente pas d'informations : base-toi sur le contexte RAG fourni
 
-IMPORTANT : Les passages de la base de connaissances fournis dans le contexte sont issus
-des sources primaires (Schneier, Crowley, prérequis académiques). Utilise-les prioritairement.
+Règles sur les sources :
+- Les passages numérotés du contexte viennent de l'article de Schneier, de l'analyse de Crowley
+  et des notes du projet. Fonde ta réponse sur eux et n'invente rien.
+- Après chaque affirmation tirée d'un passage, cite son numéro entre crochets : [1], ou [2][4].
+  N'utilise que des numéros présents dans le contexte, et n'ajoute pas de liste de sources à la
+  fin : l'interface l'affiche.
+- Si les passages ne répondent pas à la question, dis-le simplement au lieu de compléter de mémoire.
 """
+
+
+_SOURCE_LABELS = {
+    "schneier_solitaire": "Article de Schneier, 1999",
+    "crowley_analysis": "Analyse de Crowley, 1999",
+}
+
+
+def source_label(chunk_id: str) -> str:
+    """Provenance lisible d'un passage, d'après le préfixe de son identifiant."""
+    return _SOURCE_LABELS.get(chunk_id.split("__")[0], "Notes du projet")
+
+
+# Seuils de refus, réglés sur les questions « reglage » de evaluation/questions.json
+# (python -m evaluation.evaluer_recherche ; résultats dans evaluation/resultats.json).
+MIN_SIMILARITY = 0.639  # similarité cosinus, embeddings Gemini
+MIN_COVERAGE = 0.5  # hors ligne : au moins la moitié des mots de la question
+
+NO_PASSAGE_ANSWER = (
+    "Je n'ai rien trouvé sur ce sujet dans la base de connaissances, qui couvre le chiffre "
+    "Solitaire, ses opérations, sa sécurité et sa comparaison avec d'autres chiffres. "
+    "Essayez par exemple « triple coupe », « biais de Crowley » ou « réutilisation de clé »."
+)
 
 
 class SolitaireAssistant:
@@ -642,8 +666,20 @@ class SolitaireAssistant:
 
     # -- Initialisation ChromaDB --
 
+    # ChromaDB en mémoire est commun à tout le processus, et sa création n'est pas
+    # protégée : deux sessions Streamlit qui démarrent ensemble la faisaient échouer.
+    _init_lock = threading.Lock()
+
     def _init_collection(self):
-        """Crée ou charge la collection ChromaDB avec embeddings Gemini."""
+        """Crée ou charge la collection, une session à la fois, avec un second essai."""
+        with SolitaireAssistant._init_lock:
+            try:
+                return self._load_collection()
+            except Exception:
+                return self._load_collection()
+
+    def _load_collection(self):
+        """Collection ChromaDB, remplie avec les embeddings Gemini si elle est vide."""
         import chromadb
 
         chroma = chromadb.Client()  # in-memory (pas de persistance nécessaire)
@@ -678,26 +714,39 @@ class SolitaireAssistant:
 
     # -- Retrieval --
 
-    def retrieve(self, query: str, n_results: int = 5) -> list[dict]:
-        """Récupère les N passages les plus pertinents pour la requête."""
+    def retrieve(self, query: str, n_results: int = 5, threshold: float | None = None) -> list[dict]:
+        """Passages les plus proches de la requête, au-dessus du seuil de similarité."""
+        threshold = MIN_SIMILARITY if threshold is None else threshold
         query_embedding = self._embed([query])[0]
         results = self._collection.query(
             query_embeddings=[query_embedding],
             n_results=min(n_results, self._collection.count()),
             include=["documents", "metadatas", "distances"],
         )
-        passages = []
-        for doc, meta, dist in zip(
-            results["documents"][0],
-            results["metadatas"][0],
-            results["distances"][0],
-        ):
-            passages.append({
+        passages = [
+            {
+                "id": chunk_id,
                 "title": meta["title"],
                 "text": doc,
+                "source": source_label(chunk_id),
                 "score": 1 - dist,  # cosine similarity
-            })
-        return passages
+            }
+            for chunk_id, doc, meta, dist in zip(
+                results["ids"][0],
+                results["documents"][0],
+                results["metadatas"][0],
+                results["distances"][0],
+            )
+        ]
+        return [p for p in passages if p["score"] >= threshold]
+
+    def _find_passages(self, question: str, history: list[dict] | None, n_results: int) -> list[dict]:
+        """Passages pour la question ; une relance (« et pour le B ? ») reprend la question d'avant."""
+        passages = self.retrieve(question, n_results=n_results)
+        if passages:
+            return passages
+        previous = [m["content"] for m in history or [] if m["role"] == "user"]
+        return self.retrieve(f"{previous[-1]}\n{question}", n_results=n_results) if previous else []
 
     # -- Génération --
 
@@ -736,13 +785,10 @@ class SolitaireAssistant:
         conversation_history: list[dict] | None = None,
         context: str | None = None,
         n_passages: int = 5,
+        sources: list[dict] | None = None,
     ) -> str:
-        """Répond à une question via RAG + Gemini. Retourne la réponse complète."""
-        passages = self.retrieve(question, n_results=n_passages)
-        prompt = self._build_prompt(question, passages, context)
-        return self._gemini.generate(
-            prompt, system=SYSTEM_PROMPT, history=self._history(conversation_history)
-        )
+        """Comme ``stream_ask``, mais renvoie la réponse complète."""
+        return "".join(self.stream_ask(question, conversation_history, context, n_passages, sources))
 
     def stream_ask(
         self,
@@ -750,12 +796,24 @@ class SolitaireAssistant:
         conversation_history: list[dict] | None = None,
         context: str | None = None,
         n_passages: int = 5,
+        sources: list[dict] | None = None,
     ) -> Iterator[str]:
-        """Répond en streaming. Retourne un itérateur de chunks de texte."""
-        passages = self.retrieve(question, n_results=n_passages)
-        prompt = self._build_prompt(question, passages, context)
+        """Répond en streaming via RAG + Gemini.
+
+        La liste ``sources``, si elle est fournie, reçoit les passages envoyés au
+        modèle, dans l'ordre de leurs numéros [1], [2]… Sans passage pertinent ni
+        contexte applicatif, la réponse est un refus et Gemini n'est pas appelé.
+        """
+        passages = self._find_passages(question, conversation_history, n_passages)
+        if sources is not None:
+            sources.extend(passages)
+        if not passages and not context:
+            yield NO_PASSAGE_ANSWER
+            return
         yield from self._gemini.stream(
-            prompt, system=SYSTEM_PROMPT, history=self._history(conversation_history)
+            self._build_prompt(question, passages, context),
+            system=SYSTEM_PROMPT,
+            history=self._history(conversation_history),
         )
 
 
@@ -765,7 +823,10 @@ _WORD_RE = re.compile(r"[a-z0-9]+")
 _STOPWORDS = frozenset(
     "les des une un le la de du et en est que qui quoi dans pour par sur au aux ce cet cette ces "
     "il elle on ne pas plus avec son sa ses leur leurs mais ou donc comment quel quelle quels "
-    "quelles pourquoi fonctionne explique moi peut etre avoir fait the and for with what how".split()
+    "quelles pourquoi fonctionne explique moi peut etre avoir fait the and for with what how "
+    # Verbes de consigne : ils disent quoi faire du sujet, pas quel est le sujet.
+    "expliquer decris decrire compare comparer presente presenter resume resumer detaille detailler "
+    "definis definir donne donner montre montrer".split()
 )
 _OFFLINE_EXCERPT_CHARS = 700
 
@@ -807,31 +868,40 @@ class OfflineAssistant:
         self._df = Counter(term for d in self._docs for term in d)
         self.knowledge_count = len(self._chunks)
 
-    def retrieve(self, query: str, n_results: int = 3) -> list[dict]:
-        """Renvoie jusqu'à ``n_results`` passages au score BM25 strictement positif."""
-        terms = set(_tokenize(query))
-        n_docs = len(self._docs)
-        scored: list[tuple[float, int]] = []
-        for i, doc in enumerate(self._docs):
-            score = 0.0
-            for term in terms:
-                tf = doc.get(term, 0)
-                if not tf:
-                    continue
-                idf = math.log(1 + (n_docs - self._df[term] + 0.5) / (self._df[term] + 0.5))
-                norm = self._K1 * (1 - self._B + self._B * self._lengths[i] / self._avg_len)
-                score += idf * tf * (self._K1 + 1) / (tf + norm)
-            if score > 0:
-                scored.append((score, i))
-        scored.sort(key=lambda item: item[0], reverse=True)
-        return [
-            {
-                "title": self._chunks[i]["title"],
-                "text": self._chunks[i]["text"],
-                "score": score,
-            }
-            for score, i in scored[:n_results]
-        ]
+    def _idf(self, term: str) -> float:
+        df = self._df[term]
+        return math.log(1 + (len(self._docs) - df + 0.5) / (df + 0.5))
+
+    def retrieve(self, query: str, n_results: int = 3, threshold: float | None = None) -> list[dict]:
+        """Jusqu'à ``n_results`` passages classés par BM25.
+
+        Un passage est écarté s'il contient une part des mots de la question
+        inférieure à ``threshold``. Cette part n'est pas pondérée par la rareté :
+        les mots courants de la base (« chiffrement ») sont ceux du sujet.
+        """
+        threshold = MIN_COVERAGE if threshold is None else threshold
+        weights = {term: self._idf(term) for term in set(_tokenize(query))}
+        passages = []
+        for chunk, doc, length in zip(self._chunks, self._docs, self._lengths):
+            found = {term: doc[term] for term in weights if doc[term]}
+            if not found:
+                continue
+            coverage = len(found) / len(weights)
+            if coverage < threshold:
+                continue
+            norm = self._K1 * (1 - self._B + self._B * length / self._avg_len)
+            passages.append({
+                "id": chunk["id"],
+                "title": chunk["title"],
+                "text": chunk["text"],
+                "source": source_label(chunk["id"]),
+                "score": sum(
+                    weights[term] * tf * (self._K1 + 1) / (tf + norm) for term, tf in found.items()
+                ),
+                "coverage": coverage,
+            })
+        passages.sort(key=lambda p: p["score"], reverse=True)
+        return passages[:n_results]
 
     def ask(
         self,
@@ -853,7 +923,7 @@ class OfflineAssistant:
             text = passage["text"]
             if len(text) > _OFFLINE_EXCERPT_CHARS:
                 text = text[:_OFFLINE_EXCERPT_CHARS].rsplit(" ", 1)[0] + " […]"
-            parts.append(f"**{rank}. {passage['title']}**\n\n{text}")
+            parts.append(f"**{rank}. {passage['title']}** ({passage['source']})\n\n{text}")
         return "\n\n".join(parts)
 
     def stream_ask(

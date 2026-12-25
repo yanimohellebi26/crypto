@@ -1,0 +1,87 @@
+{
+  "date": "2026-12-25",
+  "passages": 53,
+  "hors_ligne": {
+    "seuil": 0.5,
+    "reglage": {
+      "bon_passage_dans_les_5": "9/10",
+      "bon_passage_en_premier": "9/10",
+      "rang_reciproque_moyen": 0.9,
+      "hors_sujet_refuses": "6/6",
+      "questions_manquees": [
+        "Que se passe-t-il si je fais une erreur en chiffrant à la main ?"
+      ],
+      "hors_sujet_acceptes": []
+    },
+    "test": {
+      "bon_passage_dans_les_5": "18/20",
+      "bon_passage_en_premier": "16/20",
+      "rang_reciproque_moyen": 0.85,
+      "hors_sujet_refuses": "6/8",
+      "questions_manquees": [
+        "À quelle fréquence deux lettres identiques se suivent-elles dans le flux ?",
+        "Quelles erreurs éviter quand on programme l'algorithme ?"
+      ],
+      "hors_sujet_acceptes": [
+        "Comment RSA génère-t-il sa clé publique ?",
+        "Quel gestionnaire de mots de passe choisir ?"
+      ]
+    },
+    "test_sans_seuil": {
+      "bon_passage_dans_les_5": "20/20",
+      "bon_passage_en_premier": "17/20",
+      "rang_reciproque_moyen": 0.925,
+      "hors_sujet_refuses": "2/8",
+      "questions_manquees": [],
+      "hors_sujet_acceptes": [
+        "Qui a gagné la Coupe du monde de football en 2018 ?",
+        "Quel est le meilleur film de l'année ?",
+        "Combien de cartes distribue-t-on à la belote ?",
+        "Traduis « bonjour » en japonais.",
+        "Comment RSA génère-t-il sa clé publique ?",
+        "Quel gestionnaire de mots de passe choisir ?"
+      ]
+    }
+  },
+  "gemini": {
+    "seuil": 0.639,
+    "reglage": {
+      "bon_passage_dans_les_5": "9/10",
+      "bon_passage_en_premier": "7/10",
+      "rang_reciproque_moyen": 0.8,
+      "hors_sujet_refuses": "6/6",
+      "questions_manquees": [
+        "Dans quel roman ce chiffre apparaît-il ?"
+      ],
+      "hors_sujet_acceptes": []
+    },
+    "test": {
+      "bon_passage_dans_les_5": "20/20",
+      "bon_passage_en_premier": "19/20",
+      "rang_reciproque_moyen": 0.975,
+      "hors_sujet_refuses": "6/8",
+      "questions_manquees": [],
+      "hors_sujet_acceptes": [
+        "Combien de cartes distribue-t-on à la belote ?",
+        "Quel gestionnaire de mots de passe choisir ?"
+      ]
+    },
+    "test_sans_seuil": {
+      "bon_passage_dans_les_5": "20/20",
+      "bon_passage_en_premier": "19/20",
+      "rang_reciproque_moyen": 0.975,
+      "hors_sujet_refuses": "0/8",
+      "questions_manquees": [],
+      "hors_sujet_acceptes": [
+        "Quelle est la recette de la pâte à crêpes ?",
+        "Qui a gagné la Coupe du monde de football en 2018 ?",
+        "Comment déclarer mes impôts en ligne ?",
+        "Quel est le meilleur film de l'année ?",
+        "Combien de cartes distribue-t-on à la belote ?",
+        "Traduis « bonjour » en japonais.",
+        "Comment RSA génère-t-il sa clé publique ?",
+        "Quel gestionnaire de mots de passe choisir ?"
+      ]
+    }
+  }
+}
