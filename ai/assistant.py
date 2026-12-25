@@ -642,8 +642,20 @@ class SolitaireAssistant:
 
     # -- Initialisation ChromaDB --
 
+    # ChromaDB en mémoire est commun à tout le processus, et sa création n'est pas
+    # protégée : deux sessions Streamlit qui démarrent ensemble la faisaient échouer.
+    _init_lock = threading.Lock()
+
     def _init_collection(self):
-        """Crée ou charge la collection ChromaDB avec embeddings Gemini."""
+        """Crée ou charge la collection, une session à la fois, avec un second essai."""
+        with SolitaireAssistant._init_lock:
+            try:
+                return self._load_collection()
+            except Exception:
+                return self._load_collection()
+
+    def _load_collection(self):
+        """Collection ChromaDB, remplie avec les embeddings Gemini si elle est vide."""
         import chromadb
 
         chroma = chromadb.Client()  # in-memory (pas de persistance nécessaire)
