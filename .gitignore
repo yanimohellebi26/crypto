@@ -18,3 +18,9 @@ build/
 *.log
 .travail/
 .vercel
+
+# Originaux des cartes (PNG générés, plus de 1 Mo chacun) : seule visuals/cards/ est suivie.
+visuals/assets/
+visuals/output/
+# Réécrit par tests/test_performance.py
+reports/performance_scaling.html

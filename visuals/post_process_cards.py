@@ -16,7 +16,10 @@ from dataclasses import dataclass
 from PIL import Image, ImageDraw, ImageFont
 
 ASSETS_DIR = Path(__file__).parent / "assets"
-OUTPUT_DIR = Path(__file__).parent / "output"
+OUTPUT_DIR = Path(__file__).parent / "cards"
+
+# Largeur des images livrées : l'application n'affiche pas les cartes au-delà de 180 px.
+FINAL_WIDTH = 400
 
 # Dimensions finales (format poker standard 2.5" x 3.5" → ratio 5:7)
 CARD_W = 750
@@ -302,9 +305,10 @@ def process_card(card: CardInfo, rank_font, suit_font, bridge_font,
 
     suit_out = output_dir / card.suit
     suit_out.mkdir(parents=True, exist_ok=True)
-    out_path = suit_out / card.file_path.name
-    img.save(str(out_path), "PNG")
-    print(f"  ✅ {card.suit}/{card.file_path.name}")
+    out_path = suit_out / f"{card.file_path.stem}.webp"
+    img = img.resize((FINAL_WIDTH, FINAL_WIDTH * CARD_H // CARD_W), Image.LANCZOS)
+    img.save(str(out_path), "WEBP", quality=85, method=6)
+    print(f"  ✅ {card.suit}/{out_path.name}")
     return True
 
 
@@ -315,14 +319,10 @@ def main():
     parser.add_argument("--card", type=int, help="Numéro de carte (1-54)")
     parser.add_argument("--preview", action="store_true", help="Afficher sans sauvegarder")
     parser.add_argument("--output", type=str, default=None,
-                        help="Répertoire de sortie (défaut: visuals/output)")
-    parser.add_argument("--inplace", action="store_true",
-                        help="Écraser les images sources (attention !)")
+                        help="Répertoire de sortie (défaut: visuals/cards)")
     args = parser.parse_args()
 
     output_dir = Path(args.output) if args.output else OUTPUT_DIR
-    if args.inplace:
-        output_dir = ASSETS_DIR
 
     print("=" * 60)
     print("🃏 Post-traitement des cartes — Ajout indices & bordures")

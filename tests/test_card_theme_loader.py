@@ -1,6 +1,11 @@
 from __future__ import annotations
 
+import base64
+import io
 from pathlib import Path
+
+import pytest
+from PIL import Image
 
 from visuals import card_loader
 
@@ -25,3 +30,12 @@ def test_classic_missing_assets_uses_svg_fallback(monkeypatch, tmp_path) -> None
     monkeypatch.setattr(card_loader, "ASSETS_ROOT", tmp_path)
     src = card_loader.card_img_src(12, width=90, theme="classic")
     assert src.startswith("data:image/svg+xml;base64,")
+
+
+@pytest.mark.parametrize("theme", ["modern", "classic"])
+def test_every_card_has_a_readable_image(theme) -> None:
+    for n in range(1, 55):
+        assert card_loader.card_path(n, theme=theme).is_file(), n
+    src = card_loader.card_img_src(54, width=180, theme=theme)
+    image = Image.open(io.BytesIO(base64.b64decode(src.split(",", 1)[1])))
+    assert image.width == 180
